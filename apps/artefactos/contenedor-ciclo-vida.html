@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciclo de vida de contenedores — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;
+  --blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px;max-width:1300px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:16px}
+.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:12px}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 15px;font-weight:700;
+  cursor:pointer;transition:.2s;font-size:.86rem;font-family:inherit}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.dang{background:transparent;color:#ff8f94;border:1px solid var(--red)}
+button.dang:hover{background:#bb202622}
+.pista{color:var(--muted);font-size:.8rem;margin-left:auto}
+.pista b{color:var(--gold)}
+.host{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative}
+.host-tag{position:absolute;top:-11px;left:18px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:999px;padding:2px 12px;font-size:.72rem;letter-spacing:.6px;color:var(--gold);text-transform:uppercase;font-weight:700}
+.ctrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;padding-top:8px;min-height:120px}
+.c{background:var(--panel2);border:1px solid var(--line);border-left:5px solid var(--muted);border-radius:12px;
+  padding:11px 13px;cursor:pointer;transition:.2s;position:relative}
+.c:hover{transform:translateY(-2px);border-color:var(--gold)}
+.c.sel{outline:2px solid var(--gold);outline-offset:2px}
+.c .n{font-weight:700;font-size:.95rem;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.c .img{font-family:ui-monospace,'Cascadia Code',Consolas,monospace;color:var(--muted);font-size:.76rem;margin:5px 0 8px}
+.estado{font-size:.68rem;font-weight:800;letter-spacing:.5px;padding:2px 9px;border-radius:999px;text-transform:uppercase}
+.e-running{background:#3fbf7f22;color:var(--ok);border:1px solid var(--ok)}
+.e-created{background:#0089ca22;color:var(--blue);border:1px solid var(--blue)}
+.e-paused{background:#ffc10e22;color:var(--gold);border:1px solid var(--gold)}
+.e-exited{background:#ffffff10;color:var(--muted);border:1px solid var(--muted)}
+.c .sub{font-size:.72rem;color:var(--muted)}
+.c.nueva{animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.c.fuera{transition:.4s;opacity:0;transform:scale(.7)}
+.vacio{grid-column:1/-1;color:var(--muted);font-size:.85rem;text-align:center;padding:24px;border:1px dashed var(--line);border-radius:12px}
+.aviso{display:none;border-radius:10px;padding:9px 14px;font-size:.84rem;margin:12px 0}
+.aviso.err{display:block;background:#3a2224;border:1px solid var(--red);color:#ffb9bc}
+.aviso.ok{display:block;background:#223a2e;border:1px solid var(--ok);color:#a9e8c6}
+.aviso b{font-weight:800}
+.salidas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
+@media(max-width:860px){.salidas{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.p-head{font-size:.78rem;letter-spacing:.5px;color:var(--gold);padding:9px 14px;border-bottom:1px solid var(--line);
+  background:var(--panel2);text-transform:uppercase;font-weight:700}
+.term{font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:.78rem;line-height:1.55;
+  padding:12px 14px;height:190px;overflow-y:auto;background:#171a1d}
+.term .ln{white-space:pre-wrap;word-break:break-word}
+.term .cmd{color:var(--gold)}
+.term .out{color:#b9d6c9}
+.term .err{color:#ff8f94}
+.term .sys{color:var(--muted);font-style:italic}
+.comparativa{margin-top:20px;display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+@media(max-width:900px){.comparativa{grid-template-columns:1fr}}
+.cmp{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.cmp h4{color:var(--gold);font-size:.92rem;margin-bottom:10px}
+.cmp-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.cmp-cols{grid-template-columns:1fr}}
+.pila{display:flex;flex-direction:column;gap:4px}
+.pila div{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.76rem;text-align:center;background:var(--panel2)}
+.pila .app{border-color:var(--blue);color:var(--blue)}
+.pila .dk{border-color:var(--gold);color:var(--gold);font-weight:700}
+.pila .hv{border-color:#c08ae0;color:#c08ae0}
+.pila .os{color:var(--muted)}
+.pila .comp{color:var(--ok);font-size:.66rem;border:1px solid var(--ok);border-radius:999px;padding:0 6px;margin-left:5px}
+.nota{font-size:.74rem;color:var(--muted);margin-top:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.8rem;color:var(--muted)}
+.card b{display:block;color:var(--gold);margin-bottom:4px;font-size:.86rem}
+.card code{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.74rem}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">702.1</span>
+  <h1>Ciclo de vida de un contenedor <small>pull · run · pause · stop · exec · logs · rm — LPI DevOps Tools Engineer 701-200</small></h1>
+</header>
+<main>
+
+<div class="teoria"><b>Un contenedor NO es una VM:</b> es un proceso aislado del host con <b>namespaces</b> y <b>cgroups</b> que comparte el kernel.
+Selecciona un contenedor y usa los comandos de <code>docker</code> sobre él: los estados imposibles fallarán como en la vida real.</div>
+
+<div class="barra">
+  <button id="b-run">⬇ pull + run</button>
+  <button class="sec" id="b-stop">⏹ stop</button>
+  <button class="sec" id="b-start">▶ start</button>
+  <button class="sec" id="b-pause">⏸ pause</button>
+  <button class="sec" id="b-exec">💻 exec</button>
+  <button class="sec" id="b-logs">📄 logs</button>
+  <button class="dang" id="b-rm">🗑 rm</button>
+  <button class="sec" id="b-reset">↺ Reiniciar</button>
+  <span class="pista">Haz clic en un contenedor del host para <b>seleccionarlo</b></span>
+</div>
+
+<div class="host">
+  <span class="host-tag">🖥 Host · docker engine</span>
+  <div class="ctrs" id="ctrs"></div>
+</div>
+<div class="aviso" id="aviso"></div>
+
+<div class="salidas">
+  <div class="panel">
+    <div class="p-head" id="t-head">💻 docker exec — terminal mínima</div>
+    <div class="term" id="term"><div class="ln sys">Esperando un exec… (selecciona un contenedor en ejecución)</div></div>
+  </div>
+  <div class="panel">
+    <div class="p-head" id="l-head">📄 docker logs —f web</div>
+    <div class="term" id="logs"></div>
+  </div>
+</div>
+
+<div class="comparativa">
+  <div class="cmp">
+    <h4>⚖️ Contenedor vs máquina virtual</h4>
+    <div class="cmp-cols">
+      <div>
+        <div class="pila">
+          <div class="app">App + libs</div>
+          <div class="dk">Docker Engine</div>
+          <div class="os">Kernel del host<span class="comp">compartido</span></div>
+        </div>
+        <p class="nota">Proceso aislado (namespaces + cgroups) · arranca en <b>ms</b> · huella en <b>MB</b></p>
+      </div>
+      <div>
+        <div class="pila">
+          <div class="app">App + libs</div>
+          <div class="os">SO invitado completo</div>
+          <div class="hv">Hipervisor</div>
+          <div class="os">Hardware / SO host</div>
+        </div>
+        <p class="nota">Aislamiento más fuerte · arranca en <b>minutos</b> · huella en <b>GB</b></p>
+      </div>
+    </div>
+  </div>
+  <div class="cmp">
+    <h4>🗺 Máquina de estados</h4>
+    <div class="cards" style="grid-template-columns:1fr 1fr">
+      <div class="card"><b>created → running</b><code>docker start</code> o <code>run</code> crea y arranca.</div>
+      <div class="card"><b>running ⇄ paused</b><code>pause</code> congela el proceso; <code>unpause</code> lo reanuda.</div>
+      <div class="card"><b>running → exited</b><code>stop</code> manda SIGTERM (y SIGKILL tras 10 s).</div>
+      <div class="card"><b>exited → 🗑</b><code>rm</code> solo borra contenedores <i>no</i> en ejecución.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · 702.1 Uso de contenedores</footer>
+
+<script>
+const $=s=>document.querySelector(/^[a-zA-Z][\w-]*$/.test(s)?'#'+s:s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const PERFILES={
+  'nginx:1.25':{logs:()=>`172.17.0.1 - - "GET / HTTP/1.1" 200 615 "-" "curl/8.5.0"`,
+    exec:[['cat /etc/os-release | head -1','PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"'],['ls /usr/share/nginx/html','50x.html  index.html'],['ps aux | head -3','nginx: master process']]},
+  'postgres:16':{logs:()=>`LOG:  checkpoint starting: time`,
+    exec:[['psql -U postgres -c "select version();"','PostgreSQL 16.4 (Debian 16.4-1.pgdg120)'],['du -sh /var/lib/postgresql/data','97M     /var/lib/postgresql/data'],['ps aux | grep postgres','postgres: checkpointer']]},
+  'node:20-alpine':{logs:()=>`[api] GET /api/tareas 200 12ms`,
+    exec:[['node -v','v20.17.0'],['ls','node_modules  server.js  package.json'],['apk info | head -2','alpine-baselayout  musl']]},
+  'redis:7-alpine':{logs:()=>`* Background saving terminated with success`,
+    exec:[['redis-cli ping','PONG'],['redis-cli dbsize','(integer) 42']]},
+  'busybox:1.36':{logs:()=>`[job] tick — el proceso sigue vivo`,
+    exec:[['uname -m','x86_64'],['echo $HOSTNAME','job']]}
+};
+const POOL=[{name:'cache',image:'redis:7-alpine'},{name:'job',image:'busybox:1.36'}];
+let ctrls=[],sel=null,poolIdx=0,logsDe='web',busy=false;
+const INICIAL=[
+  {name:'web',image:'nginx:1.25',state:'running'},
+  {name:'api',image:'node:20-alpine',state:'exited'},
+  {name:'db', image:'postgres:16',state:'running'}
+];
+
+function aviso(tipo,html){const a=$('aviso');a.className='aviso '+tipo;a.innerHTML=html;
+  clearTimeout(aviso.t);aviso.t=setTimeout(()=>{a.className='aviso'},5000);}
+function perfil(c){return PERFILES[c.image]||PERFILES['busybox:1.36']}
+
+function pinta(){
+  const zona=$('ctrs');zona.innerHTML='';
+  if(!ctrls.length){zona.innerHTML='<div class="vacio">No hay contenedores en este host. Usa <b>pull + run</b> para crear uno.</div>';}
+  ctrls.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='c e-'+c.state+(c.id===sel?' sel':'')+(c.nueva?' nueva':'');
+    d.innerHTML=`<div class="n">${c.name}<span class="estado e-${c.state}">${c.state}</span></div>
+      <div class="img">${c.image}</div>
+      <div class="sub">${({running:'proceso activo — PID visible en el host',created:'creado, aún no arrancado',paused:'proceso congelado (SIGSTOP)',exited:'proceso terminado · código '+c.codigo}[c.state])||''}</div>`;
+    d.onclick=()=>{sel=c.id;logsDe=c.name;verLogs();pinta();};
+    zona.appendChild(d);
+  });
+  const s=actual();
+  $('b-pause').textContent=s&&s.state==='paused'?'▶ unpause':'⏸ pause';
+}
+function actual(){return ctrls.find(c=>c.id===sel)||null}
+function pedir(){const c=actual();if(!c)aviso('err','<b>docker:</b> selecciona primero un contenedor haciendo clic sobre él.');return c}
+
+function crear(def,estadoInicial){
+  const c={id:'c'+Math.random().toString(36).slice(2,7),name:def.name,image:def.image,state:estadoInicial,codigo:137,nueva:true,logs:[]};
+  seedLogs(c);ctrls.push(c);sel=c.id;logsDe=c.name;pinta();return c;
+}
+async function run(){
+  if(poolIdx>=POOL.length){aviso('err','<b>docker run:</b> ya has arrancado los contenedores del ejercicio. Reinicia para repetir.');return;}
+  const def=POOL[poolIdx++];
+  termLine('sys','$ docker pull '+def.image,false);
+  termLine('sys','Pulling from library/'+def.image.split(':')[0]+' … done',false);
+  const c=crear(def,'created');
+  await sleep(700);
+  c.state='running';c.nueva=false;pinta();
+  termLine('sys','$ docker run -d --name '+c.name+' '+c.image+' → '+c.id.slice(0,12),false);
+  aviso('ok','<b>'+c.name+'</b> creado y en ejecución: pasa por <b>created</b> antes de <b>running</b>.');
+}
+async function stop(){const c=pedir();if(!c)return;
+  if(c.state!=='running'&&c.state!=='paused')return aviso('err','<b>Error:</b> no puedes parar <b>'+c.name+'</b>: está en <b>'+c.state+'</b>. Solo running/paused aceptan stop.');
+  c.state='exited';c.codigo=137;pinta();
+  termLine('sys','$ docker stop '+c.name+' — SIGTERM y, si no obedece, SIGKILL a los 10 s',false);
+  aviso('ok','<b>'+c.name+'</b> ha pasado a <b>exited</b>: el proceso terminó, pero el contenedor (su sistema de ficheros) sigue existiendo.');}
+function start(){const c=pedir();if(!c)return;
+  if(c.state!=='exited'&&c.state!=='created')return aviso('err','<b>Error:</b> <b>'+c.name+'</b> está en <b>'+c.state+'</b>; start solo aplica a created/exited.');
+  c.state='running';pinta();
+  termLine('sys','$ docker start '+c.name,false);
+  aviso('ok','<b>'+c.name+'</b> vuelve a <b>running</b>: mismo sistema de ficheros, nuevo proceso.');}
+function pause(){const c=pedir();if(!c)return;
+  if(c.state==='running'){c.state='paused';aviso('ok','<b>'+c.name+'</b> en <b>paused</b>: el proceso se congela (cgroups freezer), no se destruye.');}
+  else if(c.state==='paused'){c.state='running';aviso('ok','<b>'+c.name+'</b> reanudado.');}
+  else return aviso('err','<b>Error:</b> pause/unpause solo aplica a un contenedor running/paused.');
+  pinta();}
+async function rm(){const c=pedir();if(!c)return;
+  if(c.state==='running'||c.state==='paused')
+    return aviso('err','<b>Error response from daemon:</b> no puedes eliminar <b>'+c.name+'</b> ('+c.state+'). Detenlo primero: <b>docker rm -f</b> sería forzarlo.');
+  termLine('sys','$ docker rm '+c.name,false);
+  ctrls=ctrls.filter(x=>x!==c);if(sel===c.id)sel=ctrls.length?ctrls[0].id:null;
+  aviso('ok','Contenedor <b>'+c.name+'</b> eliminado. Su capa de escritura se ha borrado; la imagen sigue intacta.');
+  pinta();verLogs();}
+async function exec(){const c=pedir();if(!c)return;
+  if(c.state!=='running')return aviso('err','<b>Error:</b> exec requiere el proceso vivo: <b>'+c.name+'</b> está en <b>'+c.state+'</b>. Prueba start antes.');
+  if(busy)return;busy=true;
+  const cab=$('t-head');cab.textContent='💻 docker exec -it '+c.name+' sh';
+  termLine('sys','— sesión interactiva en '+c.name+' ('+c.image+') —',true);
+  for(const [cmd,out] of perfil(c).exec){
+    await sleep(420);termLine('cmd','root@'+c.name+':/# '+cmd,true);
+    await sleep(430);termLine('out',out,true);
+  }
+  await sleep(350);termLine('sys','— exit —',true);
+  busy=false;}
+function termLine(clase,txt,anexar){
+  const t=$('term');const d=document.createElement('div');d.className='ln '+clase;d.textContent=txt;
+  t.appendChild(d);
+  if(!anexar){while(t.children.length>2)t.removeChild(t.firstChild);}
+  t.scrollTop=t.scrollHeight;}
+function verLogs(){
+  const c=ctrls.find(x=>x.name===logsDe);
+  $('l-head').textContent='📄 docker logs -f '+(c?c.name:'—');
+  const l=$('logs');l.innerHTML='';
+  (c?c.logs:[]).slice(-40).forEach(x=>l.appendChild(linea(x)));
+  l.scrollTop=l.scrollHeight;}
+function linea(txt){const d=document.createElement('div');d.className='ln out';d.textContent=txt;return d}
+function seedLogs(c){
+  c.logs=['· '+new Date().toLocaleTimeString()+' — contenedor '+c.name+' ('+c.image+')'];
+  if(c.state==='running')for(let i=0;i<3;i++)c.logs.push(perfil(c).logs());
+  if(c.state==='exited')c.logs.push('npm ERR! code ELIFECYCLE — proceso terminado con código 137 (OOMKilled)');}
+setInterval(()=>{
+  let hay=false;
+  ctrls.forEach(c=>{if(c.state==='running'){c.logs.push(perfil(c).logs());if(c.logs.length>200)c.logs.shift();hay=true;}});
+  const c=ctrls.find(x=>x.name===logsDe);
+  if(c&&c.state==='running'&&c.logs.length){const l=$('logs');l.appendChild(linea(c.logs[c.logs.length-1]));
+    while(l.children.length>60)l.removeChild(l.firstChild);l.scrollTop=l.scrollHeight;}
+},1100);
+
+$('b-run').onclick=run;$('b-stop').onclick=stop;$('b-start').onclick=start;$('b-pause').onclick=pause;
+$('b-exec').onclick=exec;$('b-rm').onclick=rm;$('b-logs').onclick=()=>{const c=pedir();if(c){logsDe=c.name;verLogs();}};
+$('b-reset').onclick=()=>{ctrls=[];poolIdx=0;sel=null;busy=false;
+  INICIAL.forEach(d=>{const c={id:'c'+Math.random().toString(36).slice(2,7),...d,logs:[]};seedLogs(c);ctrls.push(c);});
+  sel=ctrls[0].id;logsDe='web';$('term').innerHTML='<div class="ln sys">Terminal lista. Selecciona un contenedor y pulsa exec.</div>';
+  pinta();verLogs();aviso('ok','Escenario reiniciado: <b>web</b> y <b>db</b> corriendo, <b>api</b> exited.');};
+$('b-reset').click();
+</script>
+</body>
+</html>

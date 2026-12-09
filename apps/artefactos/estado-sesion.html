@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estado y sesión: stateless vs sticky — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--violet:#a78bfa;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1400px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.74rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}.btn.green{background:#143d2b;color:#c9f3df;border-color:#2c7a55}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.modo{display:flex;gap:5px;flex-wrap:wrap}.modo .btn.on{background:var(--gold);color:#1d2023;border-color:var(--gold)}
+.flow{display:grid;grid-template-columns:170px 150px 1fr;gap:18px;align-items:start;margin-bottom:14px}
+.nodo{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;text-align:center}
+.nodo .ico{font-size:1.7rem}.nodo h2{font-size:.86rem;margin-top:4px}.nodo p{font-size:.68rem;color:var(--muted);margin-top:3px;line-height:1.4}
+.nodo.lb{border-color:#7a6320;background:linear-gradient(150deg,#2c2a20,#24272b)}
+.pods{display:flex;gap:10px;flex-wrap:wrap}
+.pod{flex:1 1 150px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent,var(--blue));border-radius:12px;padding:11px;transition:.2s;min-height:112px}
+.pod.on{border-color:var(--gold);box-shadow:0 0 0 2px #ffc10e33}
+.pod.dead{opacity:.4;border-color:var(--red);background:#2a1719}
+.pod h3{font-size:.84rem;display:flex;justify-content:space-between;gap:6px}.pod h3 span{font-size:.62rem;color:var(--muted)}
+.pod .ses{font-size:.66rem;color:var(--muted);margin-top:6px;line-height:1.4}
+.pod .ses b{color:var(--ok)}.pod .ses .no{color:#f3a3a7}
+.pod .badge{display:inline-block;margin-top:5px;font-size:.6rem;border-radius:999px;padding:1px 7px;background:#20242a;border:1px solid var(--line);color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+.acciones{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.log{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto}
+.log li{font-size:.72rem;color:var(--muted);border-bottom:1px dashed #33373c;padding:3px 0;display:flex;justify-content:space-between;gap:8px;line-height:1.4}
+.log li b{color:var(--text)}.log li .ok{color:var(--ok)}.log li .err{color:#f3a3a7}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.74rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.flow{grid-template-columns:1fr}.pods{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">701.1</span><h1>Estado y sesión: stateless vs sticky <small>réplicas, balanceador, sesión en memoria y session store</small></h1></header>
+<main>
+  <p class="teoria">
+    Si la sesión vive en la memoria de un Pod, el balanceador puede enviar la siguiente petición a otro
+    Pod y el usuario pierde la sesión. Prueba <b>sticky sessions</b> y <b>session store compartido</b>
+    y compara con la escala y la caída de un Pod.
+  </p>
+
+  <div class="barra">
+    <span class="modo" id="modo">
+      <button class="btn on" data-mode="memory">Sesión en memoria</button>
+      <button class="btn" data-mode="sticky">Sticky sessions</button>
+      <button class="btn" data-mode="shared">Session store</button>
+    </span>
+    <button class="btn gold" id="login">Login</button>
+    <button class="btn blue" id="req">1 petición</button>
+    <button class="btn blue" id="req5">5 peticiones</button>
+    <button class="btn green" id="up">+ Pod</button>
+    <button class="btn red" id="kill">Matar A</button>
+    <button class="btn" id="reset">Reiniciar</button>
+  </div>
+
+  <section class="flow">
+    <div class="nodo"><div class="ico">🧑</div><h2>Usuario</h2><p id="user">Sin sesión</p></div>
+    <div class="nodo lb"><div class="ico">⚖️</div><h2>Balanceador</h2><p id="lb">round-robin</p></div>
+    <div class="pods" id="pods"></div>
+  </section>
+
+  <div class="panel">
+    <h3>Peticiones <span class="tag">quién atiende y con qué sesión</span></h3>
+    <ul class="log" id="log"><li>Haz login y lanza peticiones.</li></ul>
+    <h3 style="margin-top:10px">Retos</h3>
+    <div class="retos" id="retos"></div>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+let S;
+function inicial(){
+  S={mode:'memory',pods:[{id:'A',alive:true},{id:'B',alive:true},{id:'C',alive:true}],
+     session:null,pin:null,rr:0,logs:[],flags:{sticky:false,shared:false,survived:false}};
+  $('#modo').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode==='memory'));
+  render();
+}
+const pod=(id)=>S.pods.find(p=>p.id===id);
+const vivos=()=>S.pods.filter(p=>p.alive);
+function log(txt,ok){S.logs.unshift({txt,ok});S.logs=S.logs.slice(0,9);}
+function render(){
+  $('#modo').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.mode===S.mode));
+  $('#user').textContent=S.session?`sesión ${S.session.sid} (${S.session.where})`:'Sin sesión';
+  $('#lb').textContent=S.mode==='sticky'?'sticky: pincha un Pod':S.mode==='shared'?'round-robin + store':'round-robin';
+  $('#pods').innerHTML=S.pods.map(p=>{
+    const tiene=S.session && (S.mode==='shared'? true : S.session.where===p.id);
+    return `<div class="pod ${p.alive?'':'dead'}" style="--accent:${p.id==='A'?'#0089CA':p.id==='B'?'#FFC10E':'#a78bfa'}">
+      <h3>Pod ${p.id}<span>${p.alive?'Running':'CrashLoop'}</span></h3>
+      <div class="ses">${S.session?`<b>${tiene?'sesión':'sin sesión'}</b> · sid ${S.session.sid}`:'sin sesión'}</div>
+      <span class="badge">${S.mode==='shared'?'store compartido':S.mode==='sticky'?'sticky':'memoria local'}</span>
+    </div>`;
+  }).join('');
+  $('#log').innerHTML=S.logs.length?S.logs.map(l=>`<li><span><b class="${l.ok?'ok':'err'}">${l.ok?'200':'401'}</b> ${l.txt}</span></li>`).join(''):'<li>Haz login y lanza peticiones.</li>';
+  renderRetos();
+}
+function renderRetos(){
+  const r=[['Mantén la sesión con 3 Pods usando sticky sessions.',S.flags.sticky],['Mantén la sesión con 3 Pods usando un session store.',S.flags.shared],['Sobrevive a la caída del Pod A con el session store.',S.flags.survived]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+function login(){
+  const p=vivos()[0];
+  S.session={sid:Math.random().toString(16).slice(2,6),where:p?p.id:null};
+  S.pin=p?p.id:null; S.rr=0;
+  log(`login: sesión ${S.session.sid} creada en Pod ${S.session.where}`,true);
+  render();
+}
+function siguiente(){
+  if(S.mode==='sticky'&&S.pin&&pod(S.pin)?.alive) return pod(S.pin);
+  const v=vivos(); if(!v.length) return null;
+  const p=v[S.rr%v.length]; S.rr++; return p;
+}
+function request(){
+  if(!S.session){log('petición sin login → redirige al login',false);render();return;}
+  const p=siguiente();
+  if(!p){log('sin Pods vivos → 502',false);render();return;}
+  let ok;
+  if(S.mode==='shared') ok=true;
+  else if(S.mode==='sticky') ok=p.id===S.pin;
+  else ok=p.id===S.session.where;
+  log(`petición atendida por Pod ${p.id} · ${S.mode==='shared'?'store compartido':S.mode==='sticky'?'sticky':'memoria local'}`,ok);
+  if(ok){
+    if(S.mode==='sticky'&&vivos().length>=3) S.flags.sticky=true;
+    if(S.mode==='shared'&&vivos().length>=3) S.flags.shared=true;
+    if(S.mode==='shared'&&!pod('A').alive) S.flags.survived=true;
+  }
+  render();
+}
+$('#modo').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mode]'); if(!b) return;
+  S.mode=b.dataset.mode; S.session=null; S.pin=null; S.rr=0; S.logs=[];
+  $('#modo').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  render();
+});
+$('#login').addEventListener('click',login);
+$('#req').addEventListener('click',request);
+$('#req5').addEventListener('click',()=>{for(let i=0;i<5;i++) request();});
+$('#up').addEventListener('click',()=>{
+  const ids=['A','B','C','D','E']; const id=ids[S.pods.length];
+  if(!id) return;
+  S.pods.push({id,alive:true}); log(`escala: nuevo Pod ${id}`,true); render();
+});
+$('#kill').addEventListener('click',()=>{
+  const a=pod('A'); if(!a||!a.alive) return;
+  a.alive=false; log('Pod A cae: su sesión en memoria se pierde',false); render();
+});
+$('#reset').addEventListener('click',inicial);
+inicial();
+</script>
+</body>
+</html>

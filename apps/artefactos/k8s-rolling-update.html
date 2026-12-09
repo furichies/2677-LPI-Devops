@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rolling update de un Deployment — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --amber:#e0a44a; --violet:#a78bfa;
+  --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1450px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.teoria b{color:var(--text)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.controles{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr)) auto;gap:16px;align-items:end;margin-bottom:14px}
+.ctrl label{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:5px}
+.ctrl .val{color:var(--gold);font-family:ui-monospace,Consolas,monospace;font-size:.9rem;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer}
+input[type=range]:disabled{opacity:.35;cursor:not-allowed}
+.botones{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;
+  font-size:.74rem;font-weight:600;transition:.18s}
+.btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}
+.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}
+.btn.green{background:#143d2b;color:#c9f3df;border-color:#2c7a55}
+.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.check{display:flex;align-items:center;gap:7px;font-size:.74rem;color:var(--muted);margin-top:7px}
+.check input{accent-color:var(--red);cursor:pointer}
+.layout{display:grid;grid-template-columns:310px 1fr;gap:14px;align-items:start}
+.dep{background:linear-gradient(150deg,#2c2a20,#24272b);border:1px solid #7a6320;border-top:4px solid var(--gold);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.dep h2{font-size:1rem;display:flex;align-items:center;gap:7px}
+.dep h2 span{font-family:ui-monospace,Consolas,monospace;color:var(--gold);font-size:.85rem}
+.dep .row{display:flex;justify-content:space-between;gap:8px;font-size:.75rem;color:var(--muted)}
+.dep .row b{color:var(--text);font-weight:600}
+.dep .estado{font-size:.78rem;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:#15181b;color:var(--muted);line-height:1.4}
+.dep .estado.ok{color:#9be3bd;border-color:#2c7a55;background:#143d2b}
+.dep .estado.warn{color:#f0b46a;border-color:#7a5a2a;background:#2e2518}
+.dep .estado.err{color:#f3a3a7;border-color:#8a2a2f;background:#3d1719}
+.barra{height:8px;background:#15181b;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--ok));transition:width .3s}
+.limites{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.limite{font-size:.68rem;color:var(--muted);display:flex;justify-content:space-between;border-bottom:1px dashed #33373c;padding:2px 0}
+.limite.ok b{color:var(--ok)}.limite.err b{color:#f3a3a7}
+.rs-area{display:flex;flex-direction:column;gap:12px;min-width:0}
+.rs{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.rs.old{border-left:4px solid #6b7280}
+.rs.new{border-left:4px solid var(--gold)}
+.rs-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.rs-head h3{font-size:.86rem;display:flex;align-items:center;gap:7px}
+.rs-head h3 code{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.76rem}
+.rs-head .ver{font-size:.64rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted)}
+.rs-head .cnt{margin-left:auto;font-family:ui-monospace,Consolas,monospace;font-size:.74rem;color:var(--muted)}
+.rs-head .cnt b{color:var(--text)}
+.pods{display:flex;gap:7px;flex-wrap:wrap;min-height:66px;align-items:flex-start}
+.pod{border:1px solid var(--line);border-radius:9px;padding:6px 8px;min-width:104px;background:#1b1e22;position:relative;
+  transition:.25s;animation:entra .25s ease}
+.pod .name{display:block;font-family:ui-monospace,Consolas,monospace;font-size:.66rem;color:var(--text)}
+.pod .meta{display:flex;justify-content:space-between;gap:6px;margin-top:3px;font-size:.6rem;color:var(--muted)}
+.pod .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
+.pod.v1{border-color:#3f4a53;background:#1b2228}
+.pod.v2{border-color:#7a6320;background:#2a2518}
+.pod.ready .dot{background:var(--ok);box-shadow:0 0 6px #3fbf7f88}
+.pod.pending{border-style:dashed;border-color:var(--amber);animation:pulsa 1s infinite}
+.pod.pending .dot{background:var(--amber)}
+.pod.stuck{border-color:var(--red);background:#2a1719}
+.pod.stuck .dot{background:var(--red)}
+.pod .x{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:50%;width:14px;height:14px;
+  font-size:.6rem;display:flex;align-items:center;justify-content:center}
+@keyframes entra{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@keyframes pulsa{50%{opacity:.55}}
+.vacio{font-size:.72rem;color:var(--muted);font-style:italic;padding:8px 0}
+.abajo{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-top:14px;align-items:start}
+.panel h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel h3 .tag{font-size:.58rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+pre.k{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;line-height:1.45;color:#c9ccd1;
+  background:#15181b;border:1px solid var(--line);border-radius:9px;padding:9px;white-space:pre-wrap;word-break:break-word;max-height:190px;overflow:auto}
+.eventos{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto}
+.eventos li{font-size:.72rem;color:var(--muted);border-bottom:1px dashed #33373c;padding:3px 0;line-height:1.4}
+.eventos li b{color:var(--text)}.eventos li.ok b{color:var(--ok)}.eventos li.err b{color:#f3a3a7}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.74rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.66rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.abajo{grid-template-columns:1fr}.controles{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.controles{grid-template-columns:1fr}.botones{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{body{background:#fff;color:#111}body::before,.controles,.botones,.btn{display:none}
+  .panel,.dep,.rs,.teoria{background:#fff;border-color:#bbb;color:#111}.pod{background:#f7f7f7;color:#111}pre.k{background:#f7f7f7;color:#111}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">703.2</span>
+  <h1>Rolling update de un Deployment <small>maxSurge · maxUnavailable · readiness · rollback — el Deployment en el tiempo</small></h1>
+</header>
+
+<main>
+  <p class="teoria">
+    Un <b>Deployment</b> no cambia todos los Pods a la vez: crea un <b>ReplicaSet</b> nuevo y va
+    sustituyendo Pods viejos por nuevos sin superar <code>maxSurge</code> ni bajar de
+    <code>maxUnavailable</code>. Avanza paso a paso y mira los límites.
+  </p>
+
+  <section class="panel controles" aria-label="Controles del Deployment">
+    <div class="ctrl">
+      <label for="replicas">Réplicas <span class="val" id="v-replicas">4</span></label>
+      <input type="range" id="replicas" min="1" max="8" step="1" value="4">
+    </div>
+    <div class="ctrl">
+      <label for="surge">maxSurge <span class="val" id="v-surge">1</span></label>
+      <input type="range" id="surge" min="0" max="3" step="1" value="1">
+    </div>
+    <div class="ctrl">
+      <label for="unavail">maxUnavailable <span class="val" id="v-unavail">1</span></label>
+      <input type="range" id="unavail" min="0" max="3" step="1" value="1">
+    </div>
+    <div class="botones">
+      <button class="btn gold" id="deploy">Desplegar v2</button>
+      <button class="btn blue" id="step">Paso</button>
+      <button class="btn" id="auto">Auto</button>
+      <button class="btn red" id="rollback">Rollback</button>
+      <button class="btn" id="reset">Reiniciar</button>
+    </div>
+    <label class="check" style="grid-column:1/-1"><input type="checkbox" id="rota"> La v2 no pasa readiness (imagen/arranque roto)</label>
+  </section>
+
+  <div class="layout">
+    <section class="dep" aria-label="Estado del Deployment">
+      <h2>Deployment <span>web</span></h2>
+      <div class="row"><span>Imagen deseada</span><b id="imagen">v1</b></div>
+      <div class="row"><span>Réplicas</span><b id="rep">4</b></div>
+      <div class="row"><span>Estrategia</span><b>RollingUpdate</b></div>
+      <div class="row"><span>maxSurge / maxUnavailable</span><b id="estrategia">1 / 1</b></div>
+      <div class="estado" id="estado">Estable: 4 Pods v1 listos.</div>
+      <div class="barra"><i id="progreso"></i></div>
+      <div class="limites">
+        <div class="limite" id="lim-total">total <b>4</b> ≤ 5</div>
+        <div class="limite" id="lim-disp">disponibles <b>4</b> ≥ 3</div>
+      </div>
+    </section>
+
+    <div class="rs-area">
+      <section class="rs old">
+        <div class="rs-head">
+          <h3>ReplicaSet <code>web-7d9f</code> <span class="ver">v1</span></h3>
+          <span class="cnt">Pods <b id="cnt-old">4</b></span>
+        </div>
+        <div class="pods" id="pods-old"></div>
+      </section>
+      <section class="rs new">
+        <div class="rs-head">
+          <h3>ReplicaSet <code>web-2c4a</code> <span class="ver">v2</span></h3>
+          <span class="cnt">Pods <b id="cnt-new">0</b> / <span id="desired-new">4</span></span>
+        </div>
+        <div class="pods" id="pods-new"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="abajo">
+    <section class="panel">
+      <h3>kubectl <span class="tag">salida simulada</span></h3>
+      <pre class="k" id="kubectl"></pre>
+    </section>
+    <section class="panel">
+      <h3>Eventos del rollout</h3>
+      <ul class="eventos" id="eventos"></ul>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+let S, timer=null;
+
+function idPod(){ return 'web-' + Math.random().toString(16).slice(2,7); }
+function inicial(){
+  stopAuto();
+  S = {
+    replicas:4, surge:1, unavail:1, target:'v1', phase:'idle', broken:false,
+    pods: Array.from({length:4},()=>({id:idPod(), version:'v1', state:'Ready'})),
+    eventos:[], flags:{complete:false, zero:false, rollback:false}
+  };
+  $('#rota').checked=false;
+  $('#replicas').value=4; $('#surge').value=1; $('#unavail').value=1;
+  $('#auto').textContent='Auto';
+}
+function evt(msg,tipo=''){ S.eventos.unshift({msg,tipo}); S.eventos=S.eventos.slice(0,10); }
+const oldPods=()=>S.pods.filter(p=>p.version==='v1');
+const newPods=()=>S.pods.filter(p=>p.version==='v2');
+const ready=()=>S.pods.filter(p=>p.state==='Ready').length;
+const pending=()=>S.pods.find(p=>p.version==='v2'&&p.state==='Pending');
+
+function renderPod(p){
+  const st = p.state==='Ready' ? 'ready' : S.phase==='stuck' ? 'pending stuck' : 'pending';
+  return `<div class="pod ${p.version} ${st}" title="${p.id} · ${p.state}">
+    <span class="name">${p.id}</span>
+    <span class="meta"><span>${p.version}</span><span><span class="dot"></span> ${p.state}</span></span>
+    ${p.state!=='Ready' && S.phase==='stuck' ? '<span class="x">!</span>' : ''}
+  </div>`;
+}
+
+function render(){
+  const N=S.replicas, Sg=S.surge, U=S.unavail;
+  const o=oldPods(), n=newPods(), tot=S.pods.length, r=ready();
+  $('#v-replicas').textContent=N; $('#v-surge').textContent=Sg; $('#v-unavail').textContent=U;
+  $('#rep').textContent=N; $('#estrategia').textContent=`${Sg} / ${U}`;
+  $('#imagen').textContent=S.target;
+  $('#cnt-old').textContent=o.length; $('#cnt-new').textContent=n.length;
+  $('#desired-new').textContent=N;
+  $('#pods-old').innerHTML = o.length ? o.map(renderPod).join('') : '<div class="vacio">Sin Pods v1</div>';
+  $('#pods-new').innerHTML = n.length ? n.map(renderPod).join('') : '<div class="vacio">Sin Pods v2 todavía</div>';
+
+  const limTotal = tot <= N+Sg, limDisp = r >= N-U;
+  $('#lim-total').innerHTML = `total <b>${tot}</b> ≤ ${N+Sg}`;
+  $('#lim-total').className = `limite ${limTotal?'ok':'err'}`;
+  $('#lim-disp').innerHTML = `disponibles <b>${r}</b> ≥ ${N-U}`;
+  $('#lim-disp').className = `limite ${limDisp?'ok':'err'}`;
+  $('#progreso').style.width = `${Math.round(n.filter(p=>p.state==='Ready').length/N*100)}%`;
+
+  let est='', cls='';
+  if(S.phase==='idle' && Sg+U===0){ est='Configuración inválida: maxSurge y maxUnavailable no pueden ser 0 a la vez.'; cls='err'; }
+  else if(S.phase==='idle'){ est=`Estable: ${o.length}/${N} Pods v1 listos.`; cls=''; }
+  else if(S.phase==='progressing'){ est=`Actualizando: ${n.filter(p=>p.state==='Ready').length}/${N} v2 listos, ${o.length} v1.`; cls='warn'; }
+  else if(S.phase==='complete'){ est=`Rollout completado: ${N}/${N} Pods v2 listos.`; cls='ok'; }
+  else { est=`Atascado: la v2 no pasa readiness. ${o.length} v1 siguen en pie.`; cls='err'; }
+  $('#estado').textContent=est; $('#estado').className=`estado ${cls}`;
+
+  $('#deploy').disabled = S.phase!=='idle' || S.target==='v2' || (Sg+U===0);
+  $('#step').disabled = S.phase!=='progressing';
+  $('#auto').disabled = S.phase!=='progressing';
+  $('#rollback').disabled = S.phase==='idle';
+  $('#replicas').disabled = S.phase!=='idle';
+  $('#surge').disabled = S.phase!=='idle';
+  $('#unavail').disabled = S.phase!=='idle';
+  $('#rota').disabled = S.phase==='complete';
+
+  renderKubectl(); renderEventos(); renderRetos();
+}
+
+function renderKubectl(){
+  const N=S.replicas, n=newPods().filter(p=>p.state==='Ready').length;
+  let estado;
+  if(S.phase==='idle') estado='deployment "web" successfully rolled out';
+  else if(S.phase==='progressing') estado=`Waiting for deployment "web" rollout to finish: ${n} out of ${N} new replicas have been updated...`;
+  else if(S.phase==='complete') estado='deployment "web" successfully rolled out';
+  else estado='error: deployment "web" exceeded its progress deadline';
+  const pods = S.pods.map(p=>`${p.id.padEnd(12)} 1/1     ${p.state==='Ready'?'Running':'Pending'}   ${p.version}`).join('\n');
+  $('#kubectl').textContent =
+`$ kubectl rollout status deployment/web
+${estado}
+
+$ kubectl get pods -l app=web
+NAME          READY   STATUS    VERSION
+${pods}
+
+$ kubectl get rs -l app=web
+NAME          DESIRED   CURRENT   READY
+web-7d9f      ${oldPods().length}         ${oldPods().length}         ${oldPods().filter(p=>p.state==='Ready').length}
+web-2c4a      ${newPods().length}         ${newPods().length}         ${newPods().filter(p=>p.state==='Ready').length}`;
+}
+
+function renderEventos(){
+  $('#eventos').innerHTML = S.eventos.length
+    ? S.eventos.map(e=>`<li class="${e.tipo}"><b>${e.msg}</b></li>`).join('')
+    : '<li>Sin eventos todavía. Pulsa «Desplegar v2».</li>';
+}
+
+function renderRetos(){
+  const r=[
+    ['Completa un rolling update con los valores por defecto (4 réplicas, 1/1).', S.flags.complete],
+    ['Complétalo sin bajar de 4 Pods disponibles: maxUnavailable = 0.', S.flags.zero],
+    ['Provoca un rollout atascado con la v2 rota y recupera con Rollback.', S.flags.rollback]
+  ];
+  $('#retos').innerHTML = r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+
+function deploy(){
+  if(S.phase!=='idle' || S.surge+S.unavail===0) return;
+  S.target='v2'; S.phase='progressing';
+  S.deployedWith={surge:S.surge, unavail:S.unavail};
+  evt('Deployment actualizado a v2: empieza el rolling update','ok');
+  render();
+}
+function step(){
+  if(S.phase!=='progressing') return;
+  const N=S.replicas, Sg=S.surge, U=S.unavail;
+  const tot=S.pods.length, r=ready(), o=oldPods(), n=newPods(), p=pending();
+
+  if(n.length===N && o.length===0 && n.every(x=>x.state==='Ready')){
+    S.phase='complete';
+    if(S.deployedWith.surge===1 && S.deployedWith.unavail===1) S.flags.complete=true;
+    if(S.deployedWith.unavail===0) S.flags.zero=true;
+    evt(`Rollout completado: ${N}/${N} v2 listos`,'ok');
+    stopAuto(); render(); return;
+  }
+  if(n.length < N && tot < N+Sg){
+    const np={id:idPod(), version:'v2', state:'Pending'};
+    S.pods.push(np);
+    evt(`Crea ${np.id} (v2) · total ${tot+1}/${N+Sg}`);
+    render(); return;
+  }
+  if(p){
+    if(S.broken){
+      S.phase='stuck'; evt(`La v2 no pasa readiness: rollout atascado`,'err'); stopAuto(); render(); return;
+    }
+    p.state='Ready'; evt(`${p.id} pasa a Ready`); render(); return;
+  }
+  if(o.length>0 && r-1 >= N-U){
+    const old=o[o.length-1];
+    S.pods=S.pods.filter(x=>x.id!==old.id);
+    evt(`Termina ${old.id} (v1) · disponibles ${r-1} ≥ ${N-U}`);
+    render(); return;
+  }
+  if(n.length < N){
+    S.phase='stuck'; evt('Sin capacidad para crear más Pods con estos límites','err'); stopAuto(); render(); return;
+  }
+}
+
+function rollback(){
+  if(S.phase==='idle') return;
+  const estabaAtascado = S.phase==='stuck';
+  S.pods = Array.from({length:S.replicas},()=>({id:idPod(), version:'v1', state:'Ready'}));
+  S.target='v1'; S.phase='idle';
+  if(estabaAtascado) S.flags.rollback=true;
+  S.broken=false; $('#rota').checked=false;
+  evt('kubectl rollout undo: vuelve a v1','ok');
+  stopAuto(); render();
+}
+
+function stopAuto(){ if(timer){ clearInterval(timer); timer=null; } const b=$('#auto'); if(b) b.textContent='Auto'; }
+function toggleAuto(){
+  if(timer){ stopAuto(); return; }
+  if(S.phase!=='progressing') return;
+  $('#auto').textContent='Pausa';
+  timer=setInterval(()=>{ step(); if(S.phase!=='progressing') stopAuto(); }, 700);
+}
+
+$('#deploy').addEventListener('click', deploy);
+$('#step').addEventListener('click', step);
+$('#auto').addEventListener('click', toggleAuto);
+$('#rollback').addEventListener('click', rollback);
+$('#reset').addEventListener('click', ()=>{ inicial(); render(); });
+$('#rota').addEventListener('change', e=>{ S.broken=e.target.checked; });
+$('#replicas').addEventListener('input', e=>{
+  S.replicas=+e.target.value;
+  S.pods=Array.from({length:S.replicas},()=>({id:idPod(), version:'v1', state:'Ready'}));
+  render();
+});
+$('#surge').addEventListener('input', e=>{ S.surge=+e.target.value; render(); });
+$('#unavail').addEventListener('input', e=>{ S.unavail=+e.target.value; render(); });
+
+inicial(); render();
+</script>
+</body>
+</html>

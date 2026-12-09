@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparador de licencias open source — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:system-ui,'Segoe UI',Roboto,sans-serif; background:var(--dark); color:var(--text);
+  background-image:radial-gradient(circle at 80% 10%, rgba(187,32,38,.05), transparent 45%),
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:auto, 34px 34px, 34px 34px;
+  min-height:100vh; display:flex; flex-direction:column;
+}
+header{display:flex;align-items:center;gap:14px;padding:16px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.5px;font-size:.82rem;color:var(--muted);text-transform:uppercase}
+.logo b{color:var(--gold)}
+h1{font-size:1.3rem;margin:0;font-weight:700}
+h1 span{color:var(--gold)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;border-radius:999px;padding:4px 12px;font-size:.8rem}
+.sub{color:var(--muted);font-size:.85rem;width:100%;margin:0}
+main{flex:1;padding:18px 26px;display:flex;flex-direction:column;gap:14px;max-width:1280px;margin:0 auto;width:100%}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.card h2{margin:0;padding:11px 16px;font-size:.92rem;border-bottom:1px solid var(--line);color:var(--gold);font-weight:700}
+.pad{padding:14px 16px}
+/* --- leyenda familias --- */
+.fams{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.famchip{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.famchip i{width:14px;height:14px;border-radius:4px;display:inline-block}
+/* --- grid de licencias --- */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px}
+button.lic{font-family:inherit;cursor:pointer;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-top:5px solid var(--muted);border-radius:12px;padding:14px 10px;text-align:left;
+  transition:transform .15s,border-color .15s,background .15s}
+button.lic:hover{transform:translateY(-3px)}
+button.lic.sel{border-color:var(--gold);border-top-color:inherit;background:rgba(255,193,14,.1)}
+button.lic .nm{font-weight:800;font-size:1.02rem;display:block}
+button.lic .fam{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+/* --- panel detalle --- */
+.dos{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}
+.filas{display:flex;flex-direction:column;gap:8px}
+.fila{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);
+  border-radius:10px;padding:9px 12px;animation:entra .3s ease}
+@keyframes entra{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.ic{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:.95rem}
+.ic.si{background:rgba(63,191,127,.15);color:var(--ok);border:1px solid var(--ok)}
+.ic.no{background:rgba(187,32,38,.16);color:#ef6a70;border:1px solid var(--red)}
+.fila b{display:block;font-size:.86rem}
+.fila span.d{font-size:.8rem;color:var(--muted)}
+.nota{margin-top:12px;border-left:4px solid var(--blue);background:var(--panel2);border-radius:0 10px 10px 0;
+  padding:10px 12px;font-size:.84rem;color:var(--text)}
+.notalic{color:var(--muted);font-size:.85rem;margin:0 0 12px}
+.notalic b{color:var(--gold)}
+/* --- compat test --- */
+select{width:100%;font-family:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--blue);
+  border-radius:9px;padding:9px 12px;font-size:.88rem;cursor:pointer;outline:none;margin-top:4px}
+.lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700;margin-top:10px}
+.ver{margin-top:14px;border-radius:10px;padding:12px 14px;display:none}
+.ver.on{display:block;animation:entra .3s ease}
+.ver .vv{font-weight:800;font-size:.95rem;display:inline-block;padding:3px 12px;border-radius:999px;margin-bottom:8px}
+.ver p{margin:0;font-size:.86rem}
+.ver.ok{border:1px solid var(--ok);background:rgba(63,191,127,.07)} .ver.ok .vv{background:var(--ok);color:#10231a}
+.ver.warn{border:1px solid var(--gold);background:rgba(255,193,14,.06)} .ver.warn .vv{background:var(--gold);color:#1d2023}
+.ver.bad{border:1px solid var(--red);background:rgba(187,32,38,.1)} .ver.bad .vv{background:var(--red);color:#fff}
+footer{text-align:center;color:var(--muted);font-size:.78rem;padding:16px;border-top:1px solid var(--line)}
+@media (max-width:960px){.dos{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>LPI</b> · DevOps 701-200</div>
+  <h1>Comparador de <span>licencias</span> open source</h1>
+  <span class="chip">701.5</span>
+  <p class="sub">Elige una licencia y compara sus condiciones; después pon a prueba la <b>compatibilidad</b> entre tu proyecto y una dependencia.</p>
+</header>
+<main>
+  <div class="card">
+    <div class="pad fams">
+      <span class="famchip"><i style="background:var(--blue)"></i> permisivas</span>
+      <span class="famchip"><i style="background:var(--gold)"></i> copyleft débil</span>
+      <span class="famchip"><i style="background:var(--red)"></i> copyleft fuerte</span>
+      <span style="margin-left:auto;font-size:.8rem;color:var(--muted)">pulsa una tarjeta ↓</span>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="dos">
+    <div class="card">
+      <h2 id="titDetalle">Ficha de la licencia</h2>
+      <div class="pad">
+        <p class="notalic" id="famLinea"></p>
+        <div class="filas" id="filas"></div>
+        <div class="nota" id="nota"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Mini-test de compatibilidad</h2>
+      <div class="pad">
+        <div class="lbl">Mi proyecto es…</div>
+        <select id="proyecto">
+          <option value="prop">Propietario (cerrado)</option>
+          <option value="mit">MIT (permisivo)</option>
+          <option value="gpl">GPL-3.0 (copyleft fuerte)</option>
+        </select>
+        <div class="lbl">…y mi dependencia es…</div>
+        <select id="dependencia">
+          <option>MIT</option>
+          <option>BSD-3</option>
+          <option>Apache-2.0</option>
+          <option>LGPL</option>
+          <option>GPL-2.0</option>
+          <option>GPL-3.0</option>
+          <option>AGPL-3.0</option>
+        </select>
+        <div class="ver" id="ver">
+          <span class="vv" id="verChip"></span>
+          <p id="verTxt"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI</footer>
+
+<script>
+"use strict";
+/* ---------- datos ---------- */
+const FAM = {
+  permisiva:{color:"#0089CA", etiq:"permisiva"},
+  debil:{color:"#FFC10E", etiq:"copyleft débil"},
+  fuerte:{color:"#BB2026", etiq:"copyleft fuerte"}
+};
+const FILAS = [
+  ["comercial","¿Uso comercial?"],
+  ["modificar","¿Puede modificar?"],
+  ["fuente","¿Debe distribuir el fuente?"],
+  ["heredar","¿Debe heredar la licencia?"],
+  ["patentes","¿Cubre patentes?"],
+  ["saas","¿Aplica como servicio (SaaS)?"]
+];
+const LICENCIAS = [
+  {id:"MIT", fam:"permisiva", filas:{
+    comercial:[1,"Sin restricciones de uso, incluso en productos cerrados"],
+    modificar:[1,"Modificar y redistribuir es libre"],
+    fuente:[0,"No obliga a publicar el código fuente"],
+    heredar:[0,"Los derivados pueden ser privativos"],
+    patentes:[0,"No menciona patentes expresamente"],
+    saas:[0,"Sin obligaciones si la ofreces como servicio"]},
+   nota:"La más simple y extendida: solo exige conservar el aviso de copyright. Máxima libertad, mínima reciprocidad."},
+  {id:"BSD-3", fam:"permisiva", filas:{
+    comercial:[1,"Sin restricciones de uso comercial"],
+    modificar:[1,"Modificación libre conservando el aviso"],
+    fuente:[0,"No obliga a publicar el código fuente"],
+    heredar:[0,"Los derivados pueden ser privativos"],
+    patentes:[0,"No menciona patentes expresamente"],
+    saas:[0,"Sin obligaciones como servicio"]},
+   nota:"Como MIT, pero la cláusula 3 prohíbe usar los nombres de los autores para promocionar productos derivados."},
+  {id:"Apache-2.0", fam:"permisiva", filas:{
+    comercial:[1,"Uso comercial permitido"],
+    modificar:[1,"Permitida; debes indicar los cambios realizados"],
+    fuente:[0,"No exige publicar el fuente, solo conservar avisos"],
+    heredar:[0,"Los derivados pueden ser privativos"],
+    patentes:[1,"Concesión expresa de patentes de los contribuidores"],
+    saas:[0,"Sin obligaciones como servicio"]},
+   nota:"Permisiva «empresarial»: aporta seguridad jurídica frente a patentes y exige declarar las modificaciones."},
+  {id:"GPL-2.0", fam:"fuerte", filas:{
+    comercial:[1,"El copyleft no prohíbe cobrar por el software"],
+    modificar:[1,"Permitida; el resultado hereda la GPL-2.0"],
+    fuente:[1,"Al distribuir binarios debes entregar el fuente"],
+    heredar:[1,"Obras derivadas se distribuyen como GPL-2.0"],
+    patentes:[0,"Sin concesión expresa (solo la implícita)"],
+    saas:[0,"Brecha SaaS: si no lo distribuyes, no se activa"]},
+   nota:"Copyleft fuerte clásico. La versión «2 only» NO es compatible con Apache-2.0: cuidado en cadenas de dependencias."},
+  {id:"GPL-3.0", fam:"fuerte", filas:{
+    comercial:[1,"El copyleft no prohíbe cobrar por el software"],
+    modificar:[1,"Permitida; el resultado hereda la GPL-3.0"],
+    fuente:[1,"Al distribuir binarios debes entregar el fuente"],
+    heredar:[1,"Obras derivadas se distribuyen como GPL-3.0"],
+    patentes:[1,"Concesión expresa de patentes y cláusula antitivoización"],
+    saas:[0,"Sigue sin cubrir el uso interno como servicio"]},
+   nota:"Moderniza la GPL-2.0: patentes explícitas, antitivoización y compatibilidad con Apache-2.0."},
+  {id:"LGPL", fam:"debil", filas:{
+    comercial:[1,"Uso comercial permitido"],
+    modificar:[1,"Permitida; los cambios a la biblioteca son LGPL"],
+    fuente:[1,"Solo el fuente de la biblioteca, no de tu programa"],
+    heredar:[1,"Hereda solo la biblioteca; tu código puede ser privativo"],
+    patentes:[0,"Sin concesión expresa"],
+    saas:[0,"Sin obligaciones como servicio"]},
+   nota:"Copyleft débil: puedes enlazarla desde software propietario (mejor con enlace dinámico) sin contagiar tu código."},
+  {id:"AGPL", fam:"fuerte", filas:{
+    comercial:[1,"Uso comercial permitido bajo reciprocidad"],
+    modificar:[1,"Permitida; el resultado hereda la AGPL"],
+    fuente:[1,"Distribución y también acceso por red"],
+    heredar:[1,"Obras derivadas se distribuyen como AGPL"],
+    patentes:[1,"Hereda la concesión expresa de patentes de la GPLv3"],
+    saas:[1,"Cláusula de red: el fuente se ofrece a los usuarios del servicio"]},
+   nota:"GPL-3.0 + cláusula de red: cierra la brecha SaaS. Si modificas un servicio AGPL, debes ofrecer su fuente."}
+];
+const $ = id => document.getElementById(id);
+let seleccionada = "MIT";
+
+/* ---------- grid ---------- */
+function pintaGrid(){
+  $("grid").innerHTML = LICENCIAS.map(l =>
+    '<button class="lic' + (l.id === seleccionada ? " sel" : "") + '" data-id="' + l.id + '" ' +
+    'style="border-top-color:' + FAM[l.fam].color + '">' +
+    '<span class="nm">' + l.id + '</span>' +
+    '<span class="fam" style="color:' + FAM[l.fam].color + '">' + FAM[l.fam].etiq + '</span></button>'
+  ).join("");
+  document.querySelectorAll(".lic").forEach(b => {
+    b.onclick = () => { seleccionada = b.dataset.id; pintaGrid(); pintaDetalle(); };
+  });
+}
+
+/* ---------- detalle ---------- */
+function pintaDetalle(){
+  const l = LICENCIAS.find(x => x.id === seleccionada);
+  const f = FAM[l.fam];
+  $("titDetalle").textContent = "Ficha · " + l.id;
+  $("famLinea").innerHTML = 'Familia: <b style="color:' + f.color + '">' + f.etiq +
+    '</b> · icono <b style="color:var(--ok)">✓</b> obligado o permitido · <b style="color:#ef6a70">✗</b> no exigido / no cubierto';
+  $("filas").innerHTML = FILAS.map(([k, etq]) => {
+    const [v, frase] = l.filas[k];
+    return '<div class="fila">' +
+      '<span class="ic ' + (v ? "si" : "no") + '">' + (v ? "✓" : "✗") + '</span>' +
+      '<div><b>' + etq + '</b><span class="d">' + frase + '</span></div></div>';
+  }).join("");
+  $("nota").textContent = l.nota;
+}
+
+/* ---------- mini-test de compatibilidad ---------- */
+function veredicto(proy, dep){
+  const perm = ["MIT", "BSD-3", "Apache-2.0"];
+  if (proy === "prop"){
+    if (dep === "MIT" || dep === "BSD-3")
+      return ["ok","Compatible","Puedes incluirla en tu producto privativo conservando el aviso de copyright."];
+    if (dep === "Apache-2.0")
+      return ["ok","Compatible","Uso privativo permitido: conserva el aviso, la nota de cambios y la cláusula de patentes."];
+    if (dep === "LGPL")
+      return ["warn","Cuidado","Solo con enlace dinámico y permitiendo al usuario sustituir la biblioteca."];
+    if (dep === "AGPL-3.0")
+      return ["bad","Incompatible","Contagiaría a todo tu servicio: deberías liberarlo como AGPL."];
+    return ["bad","Incompatible","La GPL obliga a liberar tu producto como GPL si lo distribuyes."];
+  }
+  if (proy === "mit"){
+    if (perm.includes(dep))
+      return ["ok","Compatible","Sin conflicto: conserva los avisos" + (dep === "Apache-2.0" ? " y la nota de patentes." : ".")];
+    if (dep === "LGPL")
+      return ["warn","Cuidado","La biblioteca sigue siendo LGPL; el resto de tu proyecto puede seguir en MIT."];
+    return ["warn","Cuidado","La dependencia copyleft hace que la distribución conjunta se publique como " + dep + "."];
+  }
+  /* proyecto GPL-3.0 */
+  if (dep === "Apache-2.0")
+    return ["ok","Compatible","GPL-3.0 admite Apache-2.0: el conjunto se distribuye como GPL-3.0."];
+  if (dep === "AGPL-3.0")
+    return ["ok","Compatible","Copyleft fuerte con copyleft fuerte: compatibles (AGPL añade la cláusula de red)."];
+  return ["ok","Compatible","Familia copyleft: el conjunto se distribuye como GPL sin conflicto."];
+}
+function pintaVer(){
+  const [tipo, titulo, txt] = veredicto($("proyecto").value, $("dependencia").value);
+  const v = $("ver");
+  v.className = "ver on " + tipo;
+  $("verChip").textContent = titulo;
+  $("verTxt").textContent = txt;
+}
+$("proyecto").onchange = pintaVer;
+$("dependencia").onchange = pintaVer;
+
+/* ---------- inicio ---------- */
+pintaGrid();
+pintaDetalle();
+pintaVer();
+</script>
+</body>
+</html>

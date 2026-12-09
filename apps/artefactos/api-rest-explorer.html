@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorador de API REST — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:system-ui,'Segoe UI',Roboto,sans-serif; background:var(--dark); color:var(--text);
+  background-image:radial-gradient(circle at 15% 0%, rgba(0,137,202,.07), transparent 45%),
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:auto, 34px 34px, 34px 34px;
+  min-height:100vh; display:flex; flex-direction:column;
+}
+header{display:flex;align-items:center;gap:14px;padding:16px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.5px;font-size:.82rem;color:var(--muted);text-transform:uppercase}
+.logo b{color:var(--gold)}
+h1{font-size:1.3rem;margin:0;font-weight:700}
+h1 span{color:var(--gold)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;border-radius:999px;padding:4px 12px;font-size:.8rem}
+.sub{color:var(--muted);font-size:.85rem;width:100%;margin:0}
+main{flex:1;padding:18px 26px;display:flex;flex-direction:column;gap:14px;max-width:1280px;margin:0 auto;width:100%}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.card h2{margin:0;padding:12px 16px;font-size:.95rem;border-bottom:1px solid var(--line);color:var(--gold);font-weight:700}
+.pad{padding:14px 16px}
+.cols{display:grid;grid-template-columns:280px 1fr;gap:14px;align-items:start}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+  border-radius:9px;padding:8px 12px;font-size:.88rem;transition:transform .12s,background .15s,border-color .15s}
+button:hover{transform:translateY(-1px);border-color:var(--gold)}
+button:active{transform:translateY(0)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;border-color:var(--line)}
+/* --- recursos y verbos --- */
+.res-list{display:flex;flex-direction:column;gap:8px}
+.res{display:flex;align-items:center;gap:10px;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:.88rem}
+.res .dotr{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.res.sel{border-color:var(--gold);background:rgba(255,193,14,.12)}
+.res.sel .dotr{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.res small{margin-left:auto;color:var(--muted);font-family:inherit}
+.verbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.v{font-family:ui-monospace,Consolas,monospace;font-weight:700;font-size:.82rem;padding:7px 12px}
+.v-get{color:var(--blue);border-color:var(--blue)} .v.sel{background:var(--blue);color:#fff}
+.v-post{color:var(--ok);border-color:var(--ok)} .v-post.sel{background:var(--ok);color:#10231a}
+.v-put{color:var(--gold);border-color:var(--gold)} .v-put.sel{background:var(--gold);color:#1d2023}
+.v-patch{color:#b58ae6;border-color:#b58ae6} .v-patch.sel{background:#b58ae6;color:#1d2023}
+.v-delete{color:#ef6a70;border-color:#ef6a70} .v-delete.sel{background:var(--red);color:#fff}
+.hint{color:var(--muted);font-size:.78rem;margin:10px 0 0}
+/* --- petición --- */
+.req-line{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.mbadge{font-family:ui-monospace,Consolas,monospace;font-weight:800;padding:9px 14px;border-radius:9px;min-width:82px;text-align:center;border:1px solid var(--line);background:var(--panel2)}
+input[type=text]{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:.9rem;background:var(--panel2);
+  border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 12px;outline:none}
+input[type=text]:focus{border-color:var(--blue)}
+.lbl{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:10px 0 6px;font-weight:700}
+pre.headers{margin:0;background:var(--panel2);border:1px dashed var(--line);border-radius:9px;padding:10px 12px;
+  font-family:ui-monospace,Consolas,monospace;font-size:.8rem;color:var(--muted);white-space:pre-wrap}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:.85rem;background:var(--panel2);
+  border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;outline:none;resize:vertical}
+textarea:focus{border-color:var(--gold)}
+textarea:disabled{opacity:.45}
+.sendrow{display:flex;gap:10px;margin-top:12px;align-items:center}
+#send{background:var(--gold);color:#1d2023;font-weight:800;border:none;padding:10px 22px;font-size:.95rem}
+#send:hover{filter:brightness(1.08)}
+#reset{margin-left:auto}
+/* --- cable animado --- */
+.wire{position:relative;height:40px;margin:16px 6px 4px}
+.wire::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed var(--line)}
+.wire .end{position:absolute;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;background:var(--line)}
+.wire .end.l{left:-2px}.wire .end.r{right:-2px;background:var(--gold)}
+.packet{position:absolute;top:50%;left:8px;transform:translateY(-50%);opacity:0;font-family:ui-monospace,Consolas,monospace;
+  font-weight:800;font-size:.75rem;padding:5px 12px;border-radius:999px;background:var(--gold);color:#1d2023;z-index:2}
+.packet.fly{animation:fly .95s ease-in-out forwards}
+@keyframes fly{0%{left:8px;opacity:1}92%{opacity:1}100%{left:var(--dist,80%);opacity:1}}
+/* --- respuesta --- */
+.resp{display:none}
+.resp.show{display:block;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.resp-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.status{font-family:ui-monospace,Consolas,monospace;font-weight:800;font-size:1.05rem;padding:7px 16px;border-radius:9px;border:1px solid var(--line);background:var(--panel2)}
+.s2xx{color:var(--ok);border-color:var(--ok);background:rgba(63,191,127,.12)}
+.s4xx{color:#ef6a70;border-color:var(--red);background:rgba(187,32,38,.16)}
+.lat{color:var(--muted);font-size:.82rem;font-family:ui-monospace,Consolas,monospace}
+pre.body{margin:12px 0 0;background:var(--dark);border:1px solid var(--line);border-radius:9px;padding:12px 14px;
+  font-family:ui-monospace,Consolas,monospace;font-size:.85rem;white-space:pre-wrap;max-height:300px;overflow:auto}
+.k{color:var(--blue)} .s{color:var(--ok)} .n{color:var(--gold)}
+/* --- leyenda --- */
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.legend table{width:100%;border-collapse:collapse;font-size:.85rem}
+.legend td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.legend td:first-child{font-family:ui-monospace,Consolas,monospace;font-weight:700;white-space:nowrap}
+.mdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:baseline}
+.c2{color:var(--ok)} .c4{color:#ef6a70}
+footer{text-align:center;color:var(--muted);font-size:.78rem;padding:16px;border-top:1px solid var(--line)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--panel2);
+  border:1px solid var(--gold);border-radius:9px;padding:9px 16px;font-size:.85rem;opacity:0;transition:all .3s;z-index:9}
+.toast.on{transform:translateX(-50%);opacity:1}
+@media (max-width:900px){.cols,.legend{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>LPI</b> · DevOps 701-200</div>
+  <h1>Explorador de <span>API REST</span></h1>
+  <span class="chip">701.1</span>
+  <p class="sub">Una API REST expone <b>recursos</b> por URL; el <b>verbo HTTP</b> indica la acción y el <b>código de estado</b> es la respuesta del servidor. Simulación local: nada sale de este navegador.</p>
+</header>
+<main>
+  <div class="cols">
+    <div class="card">
+      <h2>Recursos y verbos</h2>
+      <div class="pad">
+        <div class="res-list" id="resList"></div>
+        <div class="lbl">Verbo</div>
+        <div class="verbs" id="verbList">
+          <button class="v v-get sel" data-m="GET">GET</button>
+          <button class="v v-post" data-m="POST">POST</button>
+          <button class="v v-put" data-m="PUT">PUT</button>
+          <button class="v v-patch" data-m="PATCH">PATCH</button>
+          <button class="v v-delete" data-m="DELETE">DELETE</button>
+        </div>
+        <p class="hint">Elige recurso y verbo; la petición se construye a la derecha. <b>/clientes</b> no existe y otros pares verbo+ruta devuelven 404: pruébalo.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Petición</h2>
+      <div class="pad">
+        <div class="req-line">
+          <span class="mbadge" id="mbadge">GET</span>
+          <input type="text" id="url" value="/productos" spellcheck="false" aria-label="URL">
+        </div>
+        <div class="lbl">Cabeceras</div>
+        <pre class="headers">Content-Type: application/json
+Accept: application/json
+Authorization: Bearer demo-token</pre>
+        <div class="lbl">Cuerpo JSON (POST · PUT · PATCH)</div>
+        <textarea id="body" spellcheck="false"></textarea>
+        <div class="sendrow">
+          <button id="send">Enviar ▸</button>
+          <span class="lat" id="reqInfo"></span>
+          <button id="reset">↺ Reset</button>
+        </div>
+        <div class="wire"><span class="end l"></span><span class="end r"></span><span class="packet" id="packet">GET</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card resp" id="resp">
+    <h2>Respuesta del servidor</h2>
+    <div class="pad">
+      <div class="resp-head">
+        <span class="status" id="status">200 OK</span>
+        <span class="lat" id="lat"></span>
+      </div>
+      <div class="lbl">Cabeceras de respuesta</div>
+      <pre class="headers" id="respHeaders"></pre>
+      <div class="lbl">Cuerpo</div>
+      <pre class="body" id="respBody"></pre>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="card">
+      <h2>Leyenda · verbos → acciones</h2>
+      <table class="pad">
+        <tr><td><span class="mdot" style="background:var(--blue)"></span>GET</td><td>Leer un recurso. Nunca cambia datos; es idempotente.</td></tr>
+        <tr><td><span class="mdot" style="background:var(--ok)"></span>POST</td><td>Crear un recurso nuevo. No idempotente.</td></tr>
+        <tr><td><span class="mdot" style="background:var(--gold)"></span>PUT</td><td>Reemplazar el recurso completo. Idempotente.</td></tr>
+        <tr><td><span class="mdot" style="background:#b58ae6"></span>PATCH</td><td>Modificar solo algunos campos.</td></tr>
+        <tr><td><span class="mdot" style="background:var(--red)"></span>DELETE</td><td>Eliminar el recurso. Idempotente.</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Leyenda · códigos de estado</h2>
+      <table class="pad">
+        <tr><td class="c2">200 OK</td><td>Lectura o actualización correcta, con cuerpo.</td></tr>
+        <tr><td class="c2">201 Created</td><td>Recurso creado (respuesta a POST).</td></tr>
+        <tr><td class="c2">204 No Content</td><td>Éxito sin cuerpo (típico de DELETE).</td></tr>
+        <tr><td class="c4">400 Bad Request</td><td>Petición malformada (p. ej. JSON inválido).</td></tr>
+        <tr><td class="c4">404 Not Found</td><td>Ruta inexistente o método no disponible.</td></tr>
+      </table>
+    </div>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- datos simulados ---------- */
+const DATA = {
+  productos: [
+    {id:42, nombre:"Ratón inalámbrico", precio:29.9, stock:14},
+    {id:43, nombre:"Teclado mecánico",  precio:49.9, stock:8}
+  ],
+  producto42: {id:42, nombre:"Ratón inalámbrico", precio:29.9, stock:14},
+  pedidos: [{id:7, productoId:42, unidades:2, estado:"pagado"}],
+  pedido7: {id:7, productoId:42, unidades:2, estado:"pagado"}
+};
+const RECURSOS = [
+  {url:"/productos",    nota:"colección"},
+  {url:"/productos/42", nota:"recurso"},
+  {url:"/pedidos",      nota:"colección"},
+  {url:"/pedidos/7",    nota:"recurso"},
+  {url:"/clientes",     nota:"no existe"}
+];
+const DEFAULT_BODY = {
+  "/productos|POST":     {nombre:"Teclado mecánico", precio:49.9},
+  "/productos/42|PUT":   {id:42, nombre:"Ratón inalámbrico", precio:29.9, stock:14},
+  "/productos/42|PATCH": {precio:24.9},
+  "/pedidos|POST":       {productoId:42, unidades:2},
+  "/pedidos/7|PUT":      {estado:"enviado"}
+};
+const METODOS_CON_CUERPO = ["POST","PUT","PATCH"];
+
+/* ---------- estado ---------- */
+let metodo = "GET";
+let recurso = "/productos";
+let volando = false;
+
+/* ---------- referencias ---------- */
+const $ = id => document.getElementById(id);
+const urlIn = $("url"), bodyTa = $("body"), packet = $("packet"), respCard = $("resp");
+
+/* ---------- render de recursos ---------- */
+function pintaRecursos(){
+  const cont = $("resList");
+  cont.innerHTML = "";
+  RECURSOS.forEach(r=>{
+    const b = document.createElement("button");
+    b.className = "res" + (r.url===recurso ? " sel":"");
+    b.innerHTML = '<span class="dotr"></span>' + r.url + '<small>' + r.nota + '</small>';
+    b.onclick = ()=>{ recurso = r.url; urlIn.value = r.url; pintaRecursos(); sincronizaCuerpo(); };
+    cont.appendChild(b);
+  });
+}
+
+/* ---------- verbos ---------- */
+document.querySelectorAll("#verbList .v").forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll("#verbList .v").forEach(x=>x.classList.remove("sel"));
+    b.classList.add("sel");
+    metodo = b.dataset.m;
+    sincronizaCuerpo();
+  };
+});
+function sincronizaCuerpo(){
+  $("mbadge").textContent = metodo;
+  $("mbadge").style.borderColor = colorDe(metodo);
+  $("mbadge").style.color = colorDe(metodo);
+  if (METODOS_CON_CUERPO.includes(metodo)){
+    bodyTa.disabled = false;
+    const porDefecto = DEFAULT_BODY[recurso + "|" + metodo];
+    if (porDefecto) bodyTa.value = JSON.stringify(porDefecto, null, 2);
+    else bodyTa.value = '{\n  "estado": "creado"\n}';
+  } else {
+    bodyTa.disabled = true;
+    bodyTa.value = "";
+    bodyTa.placeholder = "— GET y DELETE no llevan cuerpo —";
+  }
+}
+function colorDe(m){
+  return {GET:"#0089CA", POST:"#3fbf7f", PUT:"#FFC10E", PATCH:"#b58ae6", DELETE:"#ef6a70"}[m] || "#eceae4";
+}
+
+/* ---------- simulación ---------- */
+function simula(m, url, cuerpoTxt){
+  const ruta = url.startsWith("/") ? url.replace(/\/+$/,"") : "/" + url.replace(/\/+$/,"");
+  const cabeceras = {
+    "Content-Type":"application/json; charset=utf-8",
+    "X-SimulAPI":"v1.0 (simulación local)",
+    "Cache-Control":"no-store"
+  };
+  const fin = (code, text, body, extra)=>{
+    if (extra) Object.assign(cabeceras, extra);
+    return {code, text, body, cabeceras};
+  };
+  let conCuerpo = null;
+  if (METODOS_CON_CUERPO.includes(m)){
+    try { conCuerpo = cuerpoTxt.trim()==="" ? {} : JSON.parse(cuerpoTxt); }
+    catch(e){ return fin(400,"Bad Request",{error:"El cuerpo no es JSON válido"}); }
+    if (typeof conCuerpo !== "object" || conCuerpo === null)
+      return fin(400,"Bad Request",{error:"El cuerpo debe ser un objeto JSON"});
+  }
+  const rutas = {
+    "/productos": {
+      GET:  ()=>fin(200,"OK", DATA.productos),
+      POST: ()=>fin(201,"Created",
+              {id:44, nombre:conCuerpo.nombre||"sin nombre", precio:conCuerpo.precio||0, stock:10},
+              {"Location":"/productos/44"})
+    },
+    "/productos/42": {
+      GET:   ()=>fin(200,"OK", DATA.producto42),
+      PUT:   ()=>fin(200,"OK", Object.assign({}, DATA.producto42, conCuerpo)),
+      PATCH: ()=>fin(200,"OK", Object.assign({}, DATA.producto42, conCuerpo)),
+      DELETE:()=>fin(204,"No Content", null)
+    },
+    "/pedidos": {
+      GET:  ()=>fin(200,"OK", DATA.pedidos),
+      POST: ()=>fin(201,"Created",
+              {id:8, productoId:conCuerpo.productoId||0, unidades:conCuerpo.unidades||1, estado:"creado"},
+              {"Location":"/pedidos/8"})
+    },
+    "/pedidos/7": {
+      GET:   ()=>fin(200,"OK", DATA.pedido7),
+      PUT:   ()=>fin(200,"OK", Object.assign({}, DATA.pedido7, conCuerpo)),
+      DELETE:()=>fin(204,"No Content", null)
+    }
+  };
+  const r = rutas[ruta];
+  if (!r) return fin(404,"Not Found",{error:"Recurso no encontrado", ruta:ruta});
+  const accion = r[m];
+  if (!accion) return fin(404,"Not Found",{error:"Ruta o método no disponible", ruta:ruta, metodo:m});
+  return accion();
+}
+
+/* ---------- envío animado ---------- */
+$("send").onclick = ()=>{
+  if (volando) return;
+  volando = true;
+  respCard.classList.remove("show");
+  packet.textContent = metodo;
+  packet.style.background = colorDe(metodo);
+  packet.style.color = metodo==="GET"||metodo==="PUT" ? "#1d2023" : "#14181b";
+  packet.style.setProperty("--dist", (packet.parentElement.clientWidth - 90) + "px");
+  packet.classList.remove("fly");
+  void packet.offsetWidth;           /* reinicia la animación */
+  packet.classList.add("fly");
+  $("reqInfo").textContent = "enviando " + metodo + " " + urlIn.value + " …";
+  setTimeout(()=>{
+    const res = simula(metodo, urlIn.value.trim(), bodyTa.value);
+    pintaRespuesta(res);
+    $("reqInfo").textContent = "";
+    volando = false;
+  }, 980);
+};
+function pintaRespuesta(res){
+  const st = $("status");
+  st.textContent = res.code + " " + res.text;
+  st.className = "status " + (res.code < 300 ? "s2xx" : "s4xx");
+  $("lat").textContent = "· " + (18 + Math.floor(Math.random()*140)) + " ms · simulación local";
+  let cab = "";
+  for (const k in res.cabeceras) cab += k + ": " + res.cabeceras[k] + "\n";
+  $("respHeaders").textContent = cab;
+  $("respBody").innerHTML = res.body === null
+    ? '<span style="color:var(--muted)">(sin contenido — 204)</span>'
+    : pretty(res.body);
+  respCard.classList.add("show");
+  if (window.innerWidth < 900) respCard.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function pretty(obj){
+  let s = JSON.stringify(obj, null, 2) || "";
+  s = s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  s = s.replace(/("[^"]*")(\s*:)?/g, (m,str,col)=>
+    col ? '<span class="k">'+str+'</span>'+col : '<span class="s">'+str+'</span>');
+  s = s.replace(/:\s(-?\d+(?:\.\d+)?)/g, ': <span class="n">$1</span>');
+  return s;
+}
+
+/* ---------- reset y toast ---------- */
+$("reset").onclick = ()=>{
+  metodo = "GET"; recurso = "/productos";
+  urlIn.value = "/productos";
+  document.querySelectorAll("#verbList .v").forEach(x=>
+    x.classList.toggle("sel", x.dataset.m === "GET"));
+  pintaRecursos(); sincronizaCuerpo();
+  respCard.classList.remove("show");
+  $("reqInfo").textContent = "";
+  toast("Explorador reiniciado");
+};
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("on"), 2200);
+}
+
+/* ---------- inicio ---------- */
+pintaRecursos();
+sincronizaCuerpo();
+</script>
+</body>
+</html>

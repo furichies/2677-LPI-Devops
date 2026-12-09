@@ -1,0 +1,8 @@
+TAG=1.0
+REGISTRY=quay.io/ricardo_instructor_formacion
+
+# Referencias inmutables publicadas en Quay para la demo de 701.5.
+# El compose usa los tags; estos digests fijan la versión exacta.
+MIDDLEWARE=quay.io/ricardo_instructor_formacion/devops@sha256:fb9d6ae530218450ba95596341e5ee0740440c425de5d611a14b6809ebaa81e7
+BACKEND=quay.io/ricardo_instructor_formacion/devops@sha256:5e80a82935aa26f7c870bf1314cc4cca9dc7d4bd8eb2c52559b34e6ff68e0aec
+FRONTEND=quay.io/ricardo_instructor_formacion/devops@sha256:8e46e7fb3aa2920e3661e82827ca87773d3f771bc1842b9db2517edce3e18d93

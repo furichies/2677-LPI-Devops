@@ -1,0 +1,58 @@
+# Práctica 701.1 · sondas de salud
+# Uso:  kubectl apply -f k8s/labs/probes.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: probes
+  labels:
+    app: probes
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: probes
+  template:
+    metadata:
+      labels:
+        app: probes
+    spec:
+      containers:
+        - name: probes
+          image: quay.io/ricardo_instructor_formacion/devops:probes-1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: probes
+  labels:
+    app: probes
+spec:
+  selector:
+    app: probes
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

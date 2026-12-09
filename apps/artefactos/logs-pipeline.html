@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline de logs: Promtail → Loki → Grafana — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);background:#1d202380;backdrop-filter:blur(4px)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem;letter-spacing:.4px}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:22px 26px;max-width:1240px;margin:0 auto;width:100%}
+h2{font-size:1rem;color:var(--gold);letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
+h2 span{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400;font-size:.85rem}
+section{margin-bottom:22px}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 16px;font-size:.9rem;color:var(--muted)}
+.teoria b{color:var(--text)}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;transition:.2s;font-size:.88rem;font-family:inherit}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.peligro{background:var(--red);color:#fff}
+/* --- pipeline --- */
+.pipeline{display:flex;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;gap:2px;flex-wrap:wrap}
+.apps{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.estacion{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;transition:.25s}
+.estacion:hover{border-color:var(--gold)}
+.estacion b{font-size:.9rem;display:block}
+.estacion small{color:var(--muted);font-size:.7rem}
+.app{min-width:160px}
+.mini{font-family:ui-monospace,Consolas,monospace;font-size:.68rem;margin-top:6px;min-height:2.4em;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .INFO{color:var(--blue)}.mini .WARN{color:var(--gold)}.mini .ERROR{color:#ff8a8f}
+.nodo{min-width:150px}
+.conector{flex:1;position:relative;min-width:64px;align-self:center;height:26px;margin:0 6px}
+.conector::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed var(--line)}
+.ett{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:.62rem;color:var(--muted);white-space:nowrap}
+.paq{position:absolute;top:50%;left:0;width:30px;height:13px;margin-top:-6px;border-radius:3px;animation:viaja 1.1s linear forwards;font-size:.55rem;line-height:13px;text-align:center;color:#141619;font-weight:800;pointer-events:none}
+.paq.INFO{background:var(--blue)}.paq.WARN{background:var(--gold)}.paq.ERROR{background:var(--red);color:#fff}
+@keyframes viaja{from{left:0;opacity:1}88%{opacity:1}to{left:calc(100% - 30px);opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;min-height:18px}
+.chips span{font-size:.6rem;background:#141619;border:1px solid var(--line);border-radius:999px;padding:2px 6px;color:var(--muted);font-family:ui-monospace,Consolas,monospace;animation:entra .25s}
+.cuenta{font-size:.68rem;color:var(--blue);margin-top:5px;font-family:ui-monospace,Consolas,monospace}
+/* --- grafana --- */
+.grafana{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.g-barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:ui-monospace,Consolas,monospace;font-size:.82rem;cursor:pointer;min-width:240px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border-radius:0;background:var(--panel2);color:var(--text);font-size:.78rem;padding:8px 12px;font-weight:600}
+.seg button:hover{transform:none}
+.seg button.activo{background:var(--gold);color:#1d2023}
+.msg{color:var(--gold);font-size:.82rem;min-height:1.2em;flex-basis:100%}
+.q-exp{color:var(--muted);font-size:.78rem;margin-bottom:10px;min-height:1.1em}
+.q-exp b{color:var(--blue);font-family:ui-monospace,Consolas,monospace}
+.visor{background:#101214;border:1px solid var(--line);border-radius:10px;padding:10px 12px;height:260px;overflow-y:auto;font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:.78rem;line-height:1.55}
+.vline{white-space:pre-wrap;word-break:break-all;padding:1px 0;animation:entra .25s}
+.vline .ts{color:#6a7076}
+.vline .etiq{color:#7a828a}
+.vline.INFO{color:#9adcff}.vline.WARN{color:var(--gold)}.vline.ERROR{color:#ff8a8f}
+.vline.sos{background:#bb202622;border-radius:4px}
+.g-pie{color:var(--muted);font-size:.75rem;margin-top:8px}
+.indexa{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.mini-card{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:14px;padding:14px}
+.mini-card:nth-child(2){border-top-color:var(--gold)}
+.mini-card:nth-child(3){border-top-color:var(--ok)}
+.mini-card b{font-size:.88rem}
+.mini-card p{color:var(--muted);font-size:.8rem;margin-top:6px}
+.mini-card code{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.74rem}
+@keyframes entra{from{opacity:0;transform:translateY(-4px)}}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">704.3</span>
+  <h1>Pipeline de logs: Promtail → Loki → Grafana <small>etiquetas, índice y LogQL en vivo · LPI DevOps 701-200</small></h1>
+</header>
+<main>
+
+<section class="teoria"><b>Flujo:</b> las apps escriben líneas → el collector las agrupa y <b>etiqueta</b> → Loki indexa <b>solo las etiquetas</b>, no el texto → Grafana consulta con <b>LogQL</b>.</section>
+
+<section>
+  <h2>Pipeline <span>— cada partícula es una línea de log viajando</span></h2>
+  <div class="pipeline">
+    <div class="apps">
+      <div class="estacion app"><b>🌐 App web</b><div class="mini" id="t-web">—</div></div>
+      <div class="estacion app"><b>⚙️ App api</b><div class="mini" id="t-api">—</div></div>
+    </div>
+    <div class="conector c1"><span class="ett">push</span></div>
+    <div class="estacion nodo"><b>📝 Promtail</b><small>agrupa y etiqueta</small><div class="chips" id="chips-pt">—</div><div class="cuenta" id="c-pt">0 líneas etiquetadas</div></div>
+    <div class="conector c2"><span class="ett">labels</span></div>
+    <div class="estacion nodo"><b>🗄️ Loki</b><small>índice por etiquetas</small><div class="chips" id="chips-loki"></div><div class="cuenta" id="c-loki">0 líneas indexadas</div></div>
+    <div class="conector c3"><span class="ett">query</span></div>
+    <div class="estacion nodo"><b>📊 Grafana</b><small>visor LogQL abajo ↓</small></div>
+  </div>
+</section>
+
+<section>
+  <h2>Grafana · Explore <span>— consulta LogQL sobre las líneas recibidas</span></h2>
+  <div class="grafana">
+    <div class="g-barra">
+      <select id="sel-q">
+        <option value="0">{app="web"}</option>
+        <option value="1">{app="web"} |= "ERROR"</option>
+        <option value="2">{level="WARN"}</option>
+      </select>
+      <div class="seg" id="seg-fmt">
+        <button data-v="texto" class="activo">Texto</button>
+        <button data-v="json">JSON</button>
+      </div>
+      <button id="btn-500" class="peligro">💥 Forzar error 500</button>
+      <button class="sec" id="btn-reset">↺ Reiniciar</button>
+      <span class="msg" id="msg"></span>
+    </div>
+    <div class="q-exp" id="q-exp"></div>
+    <div class="visor" id="visor"></div>
+    <div class="g-pie" id="g-pie">0 líneas coinciden de 0 recibidas</div>
+  </div>
+</section>
+
+<section>
+  <h2>Cómo indexa Loki <span>— tres ideas clave del diseño</span></h2>
+  <div class="indexa">
+    <div class="mini-card"><b>🏷️ El collector añade etiquetas</b><p>Promtail envuelve cada línea con pares clave=valor (<code>job</code>, <code>app</code>, <code>level</code>). Las etiquetas viajan fuera del texto.</p></div>
+    <div class="mini-card"><b>🔍 Loki solo indexa etiquetas</b><p>No indexa el contenido: busca streams por etiquetas y lee las líneas completas. Índice pequeño, almacenamiento barato.</p></div>
+    <div class="mini-card"><b>🧪 LogQL = selector + filtros</b><p><code>{app="web"}</code> elige el stream; los operadores <code>|=</code>, <code>!=</code> filtran el texto de las líneas ya recuperadas.</p></div>
+  </div>
+</section>
+
+</main>
+<footer>Artefacto didáctico de aula · apoyo al instructor · no oficial LPI · 704.3 Gestión de logs</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const APPS={
+ web:{job:'web',mensajes:['GET / 200','GET /productos 200','POST /carrito 201','GET /favicon.ico 404','GET /estilos.css 200','POST /login 302'],err:'HTTP 500 en /checkout'},
+ api:{job:'api',mensajes:['GET /api/usuario 200','POST /api/pago 201','GET /api/pedido 200','token JWT validado','cache: miss /api/stock'],err:'excepción: DB connection refused'}
+};
+const QEXP=[
+ 'Selector de <b>etiquetas</b>: devuelve todas las líneas del stream app="web".',
+ 'Selector de etiquetas <b>+ filtro de línea</b>: |= conserva solo las líneas que contienen el texto "ERROR".',
+ 'Selector por <b>etiqueta de nivel</b>: todas las apps, solo level="WARN".'
+];
+const escapar=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hh=d=>[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+let lineas=[],total=0,flood=0,timer=null,fmt='texto',toastT=null;
+const stats={app:{web:0,api:0},level:{INFO:0,WARN:0,ERROR:0}};
+function toast(t){$('msg').textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>$('msg').textContent='',4500);}
+
+function genera(){
+ if(flood>0){
+  flood--;
+  const app=Math.random()<0.5?'web':'api';
+  emite({app,level:'ERROR',msg:APPS[app].err+' (500)'});
+  if(flood===0)toast('Pico de errores terminado: observa cómo el filtro |= "ERROR" dejó de saturar el visor.');
+  return;
+ }
+ const app=Math.random()<0.6?'web':'api';
+ const r=Math.random();
+ let level=r<0.68?'INFO':(r<0.88?'WARN':'ERROR');
+ let msg;
+ if(level==='WARN')msg=Math.random()<0.5?'respuesta lenta (1.8 s)':'reintento 3/3';
+ else if(level==='ERROR')msg=APPS[app].err;
+ else msg=APPS[app].mensajes[Math.floor(Math.random()*APPS[app].mensajes.length)];
+ emite({app,level,msg});
+}
+function emite(l){
+ l.ts=new Date();l.job=APPS[l.app].job;
+ total++;stats.app[l.app]++;stats.level[l.level]++;
+ lineas.unshift(l);if(lineas.length>60)lineas.pop();
+ $(l.app==='web'?'t-web':'t-api').innerHTML=`<span class="${l.level}">${l.level}</span> ${escapar(l.msg)}`;
+ $('chips-pt').innerHTML=`<span>job=${l.job}</span><span>app=${l.app}</span><span>level=${l.level}</span>`;
+ $('c-pt').textContent=total+' líneas etiquetadas';
+ $('chips-loki').innerHTML=`<span>app=web ×${stats.app.web}</span><span>app=api ×${stats.app.api}</span><span>level=INFO ×${stats.level.INFO}</span><span>level=WARN ×${stats.level.WARN}</span><span>level=ERROR ×${stats.level.ERROR}</span>`;
+ $('c-loki').textContent=total+' líneas indexadas';
+ paquete('c1',l.level);setTimeout(()=>paquete('c2',l.level),420);setTimeout(()=>paquete('c3',l.level),840);
+ pintaVisor();
+}
+function paquete(cl,level){
+ const p=document.createElement('span');
+ p.className='paq '+level;p.textContent=level[0];
+ document.querySelector('.'+cl).appendChild(p);
+ setTimeout(()=>p.remove(),1150);
+}
+function textoDe(l){
+ return fmt==='json'
+  ?JSON.stringify({ts:l.ts.toISOString(),level:l.level,app:l.app,job:l.job,msg:l.msg})
+  :`${hh(l.ts)} ${l.level} [${l.job}] ${l.msg}`;
+}
+function coincide(l){
+ const q=$('sel-q').value;
+ if(q==='0')return l.app==='web';
+ if(q==='1')return l.app==='web'&&textoDe(l).includes('ERROR');
+ return l.level==='WARN';
+}
+function pintaVisor(){
+ const fil=lineas.filter(coincide);
+ $('visor').innerHTML=fil.map(l=>{
+  const t=fmt==='json'
+   ?escapar(textoDe(l))
+   :`<span class="ts">${hh(l.ts)}</span> <span class="lv">${l.level}</span> <span class="etiq">[${l.job}]</span> ${escapar(l.msg)}`;
+  return `<div class="vline ${l.level} ${l.level==='ERROR'?'sos':''}">${t}</div>`;
+ }).join('')||'<div class="vline" style="color:#6a7076">// sin líneas que coincidan con el selector</div>';
+ $('g-pie').textContent=`${fil.length} líneas coinciden de ${total} recibidas · mostrando ${fmt==='json'?'JSON estructurado':'texto plano'}`;
+}
+function pintaQExp(){
+ $('q-exp').innerHTML='LogQL: <b>'+escapar($('sel-q').selectedOptions[0].textContent)+'</b> — '+QEXP[$('sel-q').value];
+}
+function bucle(){
+ if(flood>0){for(let i=0;i<3&&flood>0;i++)genera();}
+ else genera();
+}
+function reset(){
+ clearInterval(timer);
+ lineas=[];total=0;flood=0;fmt='texto';
+ stats.app={web:0,api:0};stats.level={INFO:0,WARN:0,ERROR:0};
+ document.querySelectorAll('#seg-fmt button').forEach(b=>b.classList.toggle('activo',b.dataset.v==='texto'));
+ $('sel-q').value='0';
+ $('t-web').textContent='—';$('t-api').textContent='—';
+ $('chips-pt').innerHTML='—';$('c-pt').textContent='0 líneas etiquetadas';
+ $('chips-loki').innerHTML='';$('c-loki').textContent='0 líneas indexadas';
+ $('msg').textContent='';
+ pintaQExp();pintaVisor();
+ clearInterval(timer);timer=setInterval(bucle,800);
+}
+$('sel-q').addEventListener('change',()=>{pintaQExp();pintaVisor();});
+$('seg-fmt').querySelectorAll('button').forEach(b=>{
+ b.addEventListener('click',()=>{
+  fmt=b.dataset.v;
+  $('seg-fmt').querySelectorAll('button').forEach(x=>x.classList.toggle('activo',x===b));
+  pintaVisor();
+ });
+});
+$('btn-500').addEventListener('click',()=>{
+ flood+=7;
+ toast('💥 Pico de errores 500 en curso: 7 líneas ERROR entrando a máxima frecuencia');
+});
+$('btn-reset').addEventListener('click',reset);
+reset();
+</script>
+</body>
+</html>

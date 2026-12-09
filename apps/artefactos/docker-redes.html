@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redes de contenedores y DNS — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--violet:#a78bfa;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1450px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.75rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}.btn.green{background:#143d2b;color:#c9f3df;border-color:#2c7a55}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.chk{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted)}.chk input{accent-color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+.redes{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.red{background:#1b1e22;border:1px solid var(--line);border-radius:10px;padding:9px}
+.red h4{font-size:.72rem;display:flex;justify-content:space-between;gap:6px;margin-bottom:4px}
+.red h4 code{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.68rem}
+.red .dns{font-size:.6rem;border-radius:999px;padding:1px 6px;background:#20242a;color:var(--muted);border:1px solid var(--line)}
+.red .dns.si{color:#9be3bd;border-color:#2c7a55;background:#143d2b}
+.red .miembros{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.red .miembros span{font-size:.62rem;background:#202a31;border:1px solid #2f4653;color:#b9d7e6;border-radius:999px;padding:1px 6px}
+.red .miembros .vacio{background:none;border:0;color:var(--muted);font-style:italic;padding:0}
+.contenedores{display:flex;flex-direction:column;gap:10px}
+.cont{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent,var(--blue));border-radius:12px;padding:11px 13px}
+.cont-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.cont-head h3{font-size:.86rem;display:flex;align-items:center;gap:6px}
+.cont-head .ip{font-family:ui-monospace,Consolas,monospace;font-size:.66rem;color:var(--blue)}
+.cont-head .pub{margin-left:auto;font-size:.62rem;color:var(--ok);font-family:ui-monospace,Consolas,monospace}
+.nets{display:flex;gap:5px;flex-wrap:wrap}
+.nets label{display:flex;align-items:center;gap:3px;font-size:.63rem;color:var(--muted);background:#1b1e22;border:1px solid var(--line);border-radius:999px;padding:2px 7px;cursor:pointer}
+.nets input{accent-color:var(--gold);width:11px;height:11px}
+.pruebas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.log{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto}
+.log li{font-size:.72rem;color:var(--muted);border-bottom:1px dashed #33373c;padding:3px 0;line-height:1.4}
+.log li b{color:var(--text)}.log li .ok{color:var(--ok)}.log li .err{color:#f3a3a7}
+pre.k{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;line-height:1.45;color:#c9ccd1;background:#15181b;border:1px solid var(--line);border-radius:9px;padding:9px;white-space:pre-wrap;word-break:break-word;max-height:160px;overflow:auto}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.74rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:950px){.grid{grid-template-columns:1fr}.redes{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.redes{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">702.1</span><h1>Redes de contenedores y DNS <small>bridge por defecto · redes de usuario · publicar puertos · aislamiento</small></h1></header>
+<main>
+  <p class="teoria">
+    En el <b>bridge por defecto</b> no hay DNS: los contenedores solo se ven por IP. Al crear una
+    <b>red de usuario</b>, Docker activa el DNS <code>127.0.0.11</code> y resuelve por nombre.
+    Conecta, aísla y publica puertos para comprobarlo.
+  </p>
+
+  <div class="barra">
+    <button class="btn gold" id="reset">Reiniciar</button>
+    <label class="chk"><input type="checkbox" id="pub" checked> Publicar web en 8080:80</label>
+    <span class="chk" style="margin-left:auto">DNS embebido: <b style="color:var(--ok)">127.0.0.11</b> solo en redes de usuario</span>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h3>Redes <span class="tag">quién está conectado</span></h3>
+      <div class="redes" id="redes"></div>
+      <h3 style="margin-top:12px">docker network inspect</h3>
+      <pre class="k" id="inspect"></pre>
+    </section>
+
+    <section class="panel">
+      <h3>Contenedores <span class="tag">marca sus redes</span></h3>
+      <div class="contenedores" id="conts"></div>
+      <h3 style="margin-top:12px">Probar conectividad</h3>
+      <div class="pruebas">
+        <button class="btn blue" data-test="web-api">web → api</button>
+        <button class="btn blue" data-test="web-db">web → db</button>
+        <button class="btn green" data-test="host-web">host → web:8080</button>
+      </div>
+      <ul class="log" id="log"><li>Sin pruebas todavía.</li></ul>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const REDES=[
+  {id:'bridge',nombre:'bridge (por defecto)',dns:false,nota:'sin DNS'},
+  {id:'red-aula',nombre:'red-aula',dns:true,nota:'usuario'},
+  {id:'red-datos',nombre:'red-datos',dns:true,nota:'usuario'},
+  {id:'overlay',nombre:'overlay',dns:true,nota:'multi-host'},
+  {id:'none',nombre:'none',dns:false,nota:'sin red'}
+];
+let S;
+function inicial(){
+  S={conts:{
+    web:{ip:'172.17.0.2',nets:['bridge'],pub:true},
+    api:{ip:'172.17.0.3',nets:['bridge'],pub:false},
+    db:{ip:'172.17.0.4',nets:['bridge'],pub:false}
+  },logs:[],flags:{dns:false,aislada:false,pub:false}};
+  $('#pub').checked=true; render();
+}
+const c=(id)=>S.conts[id];
+const redesDe=(id)=>c(id).nets;
+const comparten=(a,b)=>redesDe(a).some(n=>redesDe(b).includes(n)&&n!=='bridge'&&n!=='none');
+const soloBridge=(id)=>redesDe(id).length===1&&redesDe(id)[0]==='bridge';
+function log(txt,ok){S.logs.unshift({txt,ok});S.logs=S.logs.slice(0,9);}
+function render(){
+  $('#redes').innerHTML=REDES.map(r=>{
+    const m=Object.entries(S.conts).filter(([,v])=>v.nets.includes(r.id)).map(([k])=>k);
+    return `<div class="red"><h4>${r.nombre}<span class="dns ${r.dns?'si':''}">${r.dns?'DNS':'sin DNS'}</span></h4>
+      <div style="font-size:.62rem;color:var(--muted)">${r.nota}</div>
+      <div class="miembros">${m.length?m.map(x=>`<span>${x}</span>`).join(''):'<span class="vacio">nadie</span>'}</div></div>`;
+  }).join('');
+  $('#conts').innerHTML=Object.entries(S.conts).map(([id,v])=>`
+    <div class="cont" style="--accent:${id==='web'?'#0089CA':id==='api'?'#FFC10E':'#a78bfa'}">
+      <div class="cont-head"><h3>${id==='web'?'🌐':id==='api'?'⚙️':'🗄️'} ${id}</h3><span class="ip">${v.ip}</span>
+        ${v.pub?'<span class="pub">:8080→80</span>':''}</div>
+      <div class="nets">${REDES.map(r=>`<label><input type="checkbox" data-c="${id}" data-net="${r.id}" ${v.nets.includes(r.id)?'checked':''}>${r.id}</label>`).join('')}</div>
+    </div>`).join('');
+  $('#inspect').textContent=`$ docker network inspect red-aula
+[{"Name":"red-aula","Driver":"bridge","Containers":{
+${Object.entries(S.conts).filter(([,v])=>v.nets.includes('red-aula')).map(([k,v])=>`  "${k}":{"IPv4Address":"${v.ip}/16"}`).join(',\n')||'  (vacía)'}
+}}]`;
+  $('#log').innerHTML=S.logs.length?S.logs.map(l=>`<li><b class="${l.ok?'ok':'err'}">${l.ok?'OK':'FALLO'}</b> ${l.txt}</li>`).join(''):'<li>Sin pruebas todavía.</li>';
+  renderRetos();
+}
+function renderRetos(){
+  const dns=S.flags.dns, aislada=S.flags.aislada, pub=S.flags.pub;
+  const r=[['Conecta web y api a red-aula y resuelve api por nombre.',dns],['Aísla db en red-datos: web no debe alcanzarla.',aislada],['Publica web en 8080 y accede desde el host.',pub]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+function probar(tipo){
+  if(tipo==='web-api'||tipo==='web-db'){
+    const dst=tipo==='web-api'?'api':'db';
+    if(tipo==='web-db'&&redesDe('db').includes('red-datos')&&!redesDe('web').includes('red-datos')) S.flags.aislada=true;
+    if(!comparten('web',dst)){
+      const bridgeComun=redesDe('web').includes('bridge')&&redesDe(dst).includes('bridge');
+      if(bridgeComun) log(`web → ${dst}: falla el DNS (comparten bridge, pero no una red de usuario)`,false);
+      else log(`web → ${dst}: redes distintas, no hay ruta`,false);
+      render();return;
+    }
+    log(`web → ${dst}: 200 OK (DNS 127.0.0.11 resuelve "${dst}")`,true);
+    if(tipo==='web-api') S.flags.dns=true;
+    render();return;
+  }
+  if(tipo==='host-web'){
+    if(!c('web').pub){ log('host → web:8080: puerto no publicado',false); render(); return; }
+    if(redesDe('web').length===1&&redesDe('web')[0]==='none'){ log('host → web: el contenedor no tiene red',false); render(); return; }
+    log('host → web:8080: 200 OK (NAT del puerto publicado)',true);
+    S.flags.pub=true; render(); return;
+  }
+}
+document.addEventListener('change',e=>{
+  const inp=e.target.closest('[data-net]');
+  if(!inp) return;
+  const id=inp.dataset.c, net=inp.dataset.net;
+  if(net==='none'){
+    if(inp.checked) S.conts[id].nets=['none'];
+    else S.conts[id].nets=[];
+  }else{
+    S.conts[id].nets=S.conts[id].nets.filter(n=>n!=='none');
+    if(inp.checked){ if(!S.conts[id].nets.includes(net)) S.conts[id].nets.push(net); }
+    else S.conts[id].nets=S.conts[id].nets.filter(n=>n!==net);
+  }
+  render();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-test]');
+  if(b) probar(b.dataset.test);
+});
+$('#pub').addEventListener('change',e=>{S.conts.web.pub=e.target.checked;render();});
+$('#reset').addEventListener('click',inicial);
+inicial();
+</script>
+</body>
+</html>

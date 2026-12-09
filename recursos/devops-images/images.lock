@@ -1,0 +1,19 @@
+VERSION=1.0.1
+
+# Referencias inmutables publicadas en Quay.
+# Los manifiestos Kubernetes usan los tags; estos digests permiten fijar la
+# versión exacta en un entorno reproducible.
+API_DEMO=quay.io/ricardo_instructor_formacion/devops@sha256:7063e4ea5b829c4df38515e636872306ec727a522c163dcad7f6d94ef2d2e67a
+CATALOG=quay.io/ricardo_instructor_formacion/devops@sha256:d817063f16ba01d68f220c1f4ae1172e0758cedf3abd77adc4dc17abea70ab24
+ORDERS=quay.io/ricardo_instructor_formacion/devops@sha256:6654df5917ac80a308ce0ebb60b7fdb2fd4340c08a8f693229cc6b2a4052fc59
+WEB=quay.io/ricardo_instructor_formacion/devops@sha256:9809aaf49bf7d3f19231f7646322d073e92e373a77fb0c72db960dedf06d65d1
+
+# Imágenes de laboratorio del 701.1 (Dockerfile.labs, VERSION=1.0.0)
+LABS_VERSION=1.0.0
+COUNTER=quay.io/ricardo_instructor_formacion/devops@sha256:cdfa67900372ddc737782b57ef3d003a29629614b35ccaf7e46875b8812eaa22
+USERS=quay.io/ricardo_instructor_formacion/devops@sha256:b31f0a35513dba2a899e0e77dc27a5f3510bb887d0c0d4951708b446f2642520
+PROBES=quay.io/ricardo_instructor_formacion/devops@sha256:77d48b888f23bfcee32a049a3f97be2c9cb65f5fe2da58d71928821b65978a06
+MIGRATE=quay.io/ricardo_instructor_formacion/devops@sha256:6badbddbf0312b4df8ad8ba5eac3818c4d3ca653094228c188796a47e9faf8c6
+EDGE=quay.io/ricardo_instructor_formacion/devops@sha256:98ba32246c3964c7fa263f6d92c25d336c6196dcb577f963b74cd333c6012202
+MINIO=quay.io/ricardo_instructor_formacion/devops@sha256:163efea9a253a56264cc9f116cb67e2ca57017495c1321c9d25ae5dc27876d67
+AULA_CI=quay.io/ricardo_instructor_formacion/devops@sha256:919be4fe69ec4edf18c009069438caf613c17f641a5a53514daf255d7e56fd5a

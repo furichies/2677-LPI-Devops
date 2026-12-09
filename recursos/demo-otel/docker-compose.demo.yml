@@ -1,0 +1,43 @@
+services:
+  tempo:
+    image: grafana/tempo:2.7.1
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    ports:
+      - "3200:3200"   # consulta
+      - "4318:4318"   # OTLP HTTP
+      - "4317:4317"   # OTLP gRPC
+    volumes:
+      - ./tempo.local.yaml:/etc/tempo/tempo.yaml:ro
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=aula
+    volumes:
+      - ./grafana-datasources.yaml:/etc/grafana/provisioning/datasources/tempo.yaml:ro
+    depends_on:
+      - tempo
+
+  web:
+    image: ${REGISTRY:-192.168.56.20:5000}/otel/aula-web:latest
+    ports:
+      - "8081:8081"
+    environment:
+      - OTEL_SERVICE_NAME=web
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4318
+      - BACKEND_URL=http://api:8080
+    depends_on:
+      - tempo
+      - api
+
+  api:
+    image: ${REGISTRY:-192.168.56.20:5000}/otel/aula-api:latest
+    expose:
+      - "8080"
+    environment:
+      - OTEL_SERVICE_NAME=api
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo:4318
+    depends_on:
+      - tempo

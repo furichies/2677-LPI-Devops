@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git: las cuatro zonas — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --violet:#a78bfa;
+  --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+  --work:#0089CA; --stage:#FFC10E; --repo:#3fbf7f; --remote:#a78bfa;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1500px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.barra .estado{margin-left:auto;font-size:.78rem;color:var(--muted)}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;
+  font-size:.76rem;font-weight:600;transition:.18s}
+.btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}
+.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}
+.btn.green{background:#143d2b;color:#c9f3df;border-color:#2c7a55}
+.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+.btn.violet{background:#2b2342;color:#ddd0ff;border-color:#6d5aa8}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn.mini{padding:5px 8px;font-size:.7rem}
+.zonas{display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr 64px 1fr;gap:6px;align-items:stretch;margin-bottom:14px}
+.zona{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:13px;
+  display:flex;flex-direction:column;gap:10px;min-height:330px;position:relative}
+.zona h2{font-size:.9rem;display:flex;align-items:center;gap:7px}
+.zona h2 .n{width:22px;height:22px;border-radius:50%;background:var(--c);color:#15181a;font-size:.72rem;
+  display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+.zona .sub{font-size:.68rem;color:var(--muted);line-height:1.4}
+.file{border:1px solid var(--line);background:#1b1e22;border-radius:10px;padding:9px;flex:1;display:flex;flex-direction:column;gap:6px;min-height:120px}
+.file .name{font-family:ui-monospace,Consolas,monospace;font-size:.74rem;color:var(--text);display:flex;align-items:center;gap:6px}
+.file .name .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.file pre,.file textarea{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;line-height:1.45;color:#c9ccd1;
+  background:transparent;border:0;resize:none;width:100%;flex:1;white-space:pre-wrap;word-break:break-word}
+.file textarea{outline:none;border:1px dashed #3a444c;border-radius:6px;padding:6px;background:#15181b}
+.file textarea:focus{border-color:var(--gold)}
+.file .vacio{color:var(--muted);font-size:.72rem;font-style:italic}
+.badge{font-family:ui-monospace,Consolas,monospace;font-size:.64rem;border-radius:999px;padding:2px 8px;
+  align-self:flex-start;background:#20242a;border:1px solid var(--line);color:var(--muted)}
+.badge.mod{color:#f0b46a;border-color:#7a5a2a;background:#2e2518}
+.badge.new{color:#9be3bd;border-color:#2c7a55;background:#143d2b}
+.badge.del{color:#f3a3a7;border-color:#8a2a2f;background:#3d1719}
+.badge.clean{color:#9be3bd;border-color:#2c7a55;background:#143d2b}
+.badge.untracked{color:#c9ccd1;border-color:#4a4f55;background:#24282c}
+.flecha{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-align:center;min-width:0}
+.flecha .arrow{font-size:1.15rem;line-height:1;color:var(--gold)}
+.flecha .lbl{font-size:.56rem;color:var(--muted);letter-spacing:.2px;line-height:1.2}
+.flecha button{background:none;border:none;color:var(--muted);font-size:.6rem;text-decoration:underline;padding:0}
+.flecha button:hover{color:var(--gold)}
+.cmds{display:flex;flex-direction:column;gap:5px}
+.cmds .fila{display:flex;gap:5px;flex-wrap:wrap}
+.cmds .fila .btn{flex:1 1 auto}
+.msg-input{width:100%;background:#15181b;border:1px solid var(--line);border-radius:7px;color:var(--text);
+  font-family:inherit;font-size:.74rem;padding:6px 8px;margin-top:2px}
+.msg-input:focus{outline:none;border-color:var(--gold)}
+.abajo{display:grid;grid-template-columns:1.25fr .75fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.panel h3 .tag{font-size:.58rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+pre.term{font-family:ui-monospace,Consolas,monospace;font-size:.74rem;line-height:1.55;color:#c9ccd1;
+  background:#15181b;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:120px;white-space:pre-wrap;word-break:break-word}
+.term .branch{color:#8ecae6}
+.term .staged{color:#9be3bd}
+.term .unstaged{color:#f0b46a}
+.term .untracked{color:#c9ccd1}
+.term .err{color:#f3a3a7}
+.log{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto}
+.log li{font-size:.74rem;color:var(--muted);border-bottom:1px dashed #33373c;padding:4px 0;line-height:1.4}
+.log li b{color:var(--text)}
+.log li.ok b{color:var(--ok)}.log li.err b{color:#f3a3a7}
+.commit{display:flex;align-items:center;gap:6px;font-family:ui-monospace,Consolas,monospace;font-size:.7rem;
+  color:var(--muted);padding:3px 0;border-bottom:1px dashed #33373c}
+.commit .id{color:var(--gold)}.commit .head{color:var(--ok);font-weight:700}.commit .rem{color:var(--violet)}
+.commit:last-child{border-bottom:0}
+.retos{display:flex;flex-direction:column;gap:7px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.78rem;color:var(--muted);line-height:1.4}
+.reto .box{width:18px;height:18px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.7rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:1150px){
+  .zonas{grid-template-columns:1fr 1fr;gap:12px}
+  .flecha{display:none}
+  .abajo{grid-template-columns:1fr}
+}
+@media(max-width:680px){.zonas{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{body{background:#fff;color:#111}body::before,.barra,.cmds,.flecha{display:none}
+  .zona,.panel,.teoria{background:#fff;border-color:#bbb;color:#111}.file{background:#f7f7f7}
+  .file pre,.file textarea,pre.term{color:#111;background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">701.3</span>
+  <h1>Git: las cuatro zonas <small>working directory · staging · repositorio local · remoto — el viaje de un fichero</small></h1>
+</header>
+
+<main>
+  <p class="teoria">
+    Un fichero puede estar en <b>cuatro copias</b>: tu directorio de trabajo, el índice (<b>staging</b>),
+    el último <b>commit</b> local y el <b>remoto</b>. Cada comando mueve una copia distinta; mira los
+    badges y la salida real de <code>git status</code>.
+  </p>
+
+  <div class="barra">
+    <button class="btn gold" id="reset">Reiniciar</button>
+    <button class="btn blue" id="externo">Simular cambio en el remoto</button>
+    <span class="estado" id="estado">main · limpio</span>
+  </div>
+
+  <section class="zonas" aria-label="Zonas de Git">
+    <article class="zona" style="--c:var(--work)">
+      <h2><span class="n">1</span> Working directory</h2>
+      <p class="sub">Lo que editas. Aquí vive el fichero real.</p>
+      <div class="file" id="file-work"></div>
+      <div class="badge" id="badge-work">—</div>
+      <div class="cmds">
+        <div class="fila">
+          <button class="btn" data-cmd="crear" id="btn-crear">Crear fichero</button>
+          <button class="btn red" data-cmd="checkout">Descartar cambios</button>
+        </div>
+      </div>
+    </article>
+
+    <div class="flecha" aria-hidden="true">
+      <span class="arrow">→</span><span class="lbl">add</span>
+      <span class="arrow">←</span><span class="lbl">restore</span>
+    </div>
+
+    <article class="zona" style="--c:var(--stage)">
+      <h2><span class="n">2</span> Staging / index</h2>
+      <p class="sub">Lo que se incluirá en el próximo commit.</p>
+      <div class="file" id="file-index"></div>
+      <div class="badge" id="badge-index">—</div>
+      <div class="cmds">
+        <div class="fila">
+          <button class="btn green" data-cmd="add">git add</button>
+          <button class="btn" data-cmd="restore">restore --staged</button>
+        </div>
+        <div class="fila">
+          <button class="btn red" data-cmd="rmcached">git rm --cached</button>
+        </div>
+      </div>
+    </article>
+
+    <div class="flecha" aria-hidden="true">
+      <span class="arrow">→</span><span class="lbl">commit</span>
+      <span class="arrow">←</span><span class="lbl">reset</span>
+    </div>
+
+    <article class="zona" style="--c:var(--repo)">
+      <h2><span class="n">3</span> Repositorio local</h2>
+      <p class="sub">Commits y HEAD. Historia local.</p>
+      <div class="file" id="file-head"></div>
+      <div class="badge" id="badge-head">—</div>
+      <input class="msg-input" id="msg" value="cambio" aria-label="Mensaje del commit" maxlength="60">
+      <div class="cmds">
+        <div class="fila">
+          <button class="btn green" data-cmd="commit">git commit</button>
+          <button class="btn" data-cmd="resetmixed">reset --mixed</button>
+        </div>
+        <div class="fila">
+          <button class="btn" data-cmd="resetsoft">reset --soft</button>
+          <button class="btn red" data-cmd="resethard">reset --hard</button>
+        </div>
+      </div>
+    </article>
+
+    <div class="flecha" aria-hidden="true">
+      <span class="arrow">→</span><span class="lbl">push</span>
+      <span class="arrow">←</span><span class="lbl">pull</span>
+    </div>
+
+    <article class="zona" style="--c:var(--remote)">
+      <h2><span class="n">4</span> Remoto (origin)</h2>
+      <p class="sub">Lo que ven los demás. origin/main.</p>
+      <div class="file" id="file-remote"></div>
+      <div class="badge" id="badge-remote">—</div>
+      <div class="cmds">
+        <div class="fila">
+          <button class="btn violet" data-cmd="push">git push</button>
+          <button class="btn" data-cmd="fetch">git fetch</button>
+        </div>
+        <div class="fila">
+          <button class="btn blue" data-cmd="pull">git pull</button>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <div class="abajo">
+    <section class="panel">
+      <h3>git status -sb <span class="tag">salida real del estado</span></h3>
+      <pre class="term" id="status"></pre>
+      <h3 style="margin-top:12px">Historial <span class="tag">HEAD y origin/main</span></h3>
+      <div id="log"></div>
+    </section>
+
+    <section class="panel">
+      <h3>Últimas acciones</h3>
+      <ul class="log" id="acciones"></ul>
+      <h3 style="margin-top:14px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+let S;
+let resetSoftUsado = false;
+let acciones = [];
+
+function inicial(){
+  S = {
+    commits: [{ id:'a1b2c3d', msg:'inicial', exists:true, content:'Hola aula' }],
+    head: 0,
+    remote: 0,
+    index: { exists:true, content:'Hola aula' },
+    work:  { exists:true, content:'Hola aula' },
+    branch: 'main'
+  };
+  resetSoftUsado = false;
+  acciones = [];
+  $('#msg').value = 'cambio';
+}
+
+const headC = () => S.commits[S.head];
+const remC  = () => S.commits[S.remote];
+const nuevoId = () => Math.random().toString(16).slice(2,9);
+
+function log(msg, tipo=''){
+  acciones.unshift({msg, tipo});
+  acciones = acciones.slice(0,8);
+}
+
+function diffIndex(){
+  const h = headC();
+  if(S.index.exists !== h.exists) return S.index.exists ? 'new' : 'del';
+  if(S.index.exists && S.index.content !== h.content) return 'mod';
+  return 'clean';
+}
+function diffWork(){
+  if(S.work.exists !== S.index.exists) return S.work.exists ? 'untracked' : 'del';
+  if(S.work.exists && S.index.exists && S.work.content !== S.index.content) return 'mod';
+  return 'clean';
+}
+function dirty(){ return diffIndex() !== 'clean' || diffWork() !== 'clean'; }
+
+function etiqueta(tipo, texto){
+  const clase = tipo==='clean' ? 'clean' : tipo==='untracked' ? 'untracked' : tipo;
+  return `<span class="badge ${clase}">${texto}</span>`;
+}
+
+function renderZonas(){
+  const h = headC(), r = remC();
+  $('#file-work').innerHTML = S.work.exists
+    ? `<div class="name"><span class="dot"></span>nota.txt</div>
+       <textarea id="editor" spellcheck="false" aria-label="Contenido de nota.txt">${esc(S.work.content)}</textarea>`
+    : `<div class="name"><span class="dot"></span>nota.txt</div><div class="vacio">(no existe en el directorio de trabajo)</div>`;
+  $('#file-index').innerHTML = S.index.exists
+    ? `<div class="name"><span class="dot"></span>nota.txt</div><pre>${esc(S.index.content)}</pre>`
+    : `<div class="name"><span class="dot"></span>nota.txt</div><div class="vacio">(no está en el índice)</div>`;
+  $('#file-head').innerHTML = h.exists
+    ? `<div class="name"><span class="dot"></span>nota.txt</div><pre>${esc(h.content)}</pre>`
+    : `<div class="name"><span class="dot"></span>nota.txt</div><div class="vacio">(no está en el commit ${h.id})</div>`;
+  $('#file-remote').innerHTML = r.exists
+    ? `<div class="name"><span class="dot"></span>nota.txt</div><pre>${esc(r.content)}</pre>`
+    : `<div class="name"><span class="dot"></span>nota.txt</div><div class="vacio">(no está en origin/main)</div>`;
+
+  $('#badge-work').outerHTML = etiqueta(diffWork(), badgeTexto(diffWork(), 'work')).replace('<span class="badge', '<span id="badge-work" class="badge');
+  $('#badge-index').outerHTML = etiqueta(diffIndex(), badgeTexto(diffIndex(), 'index')).replace('<span class="badge', '<span id="badge-index" class="badge');
+  $('#badge-head').outerHTML = `<span id="badge-head" class="badge clean">commit ${h.id} · HEAD</span>`;
+  const remTxt = r.id === h.id ? `origin/main · ${r.id}` : `origin/main · ${r.id} (distinto de HEAD)`;
+  $('#badge-remote').outerHTML = `<span id="badge-remote" class="badge ${r.id===h.id?'clean':'untracked'}">${remTxt}</span>`;
+
+  $('#btn-crear').style.display = S.work.exists ? 'none' : 'inline-block';
+  const ed = $('#editor');
+  if(ed){
+    ed.addEventListener('input', ()=>{
+      S.work.content = ed.value;
+      renderBadges();
+      renderStatus();
+      renderRetos();
+    });
+  }
+  renderBadges();
+}
+
+function badgeTexto(tipo, zona){
+  if(tipo==='clean') return zona==='work' ? 'sin cambios' : 'igual que HEAD';
+  if(tipo==='mod') return zona==='work' ? 'M · modificado' : 'M · preparado';
+  if(tipo==='new') return 'A · nuevo en el índice';
+  if(tipo==='del') return 'D · eliminado';
+  if(tipo==='untracked') return '?? · no seguido';
+  return '—';
+}
+
+function renderBadges(){
+  $('#badge-work').outerHTML = etiqueta(diffWork(), badgeTexto(diffWork(),'work')).replace('<span class="badge','<span id="badge-work" class="badge');
+  $('#badge-index').outerHTML = etiqueta(diffIndex(), badgeTexto(diffIndex(),'index')).replace('<span class="badge','<span id="badge-index" class="badge');
+}
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderStatus(){
+  const h = headC();
+  const lineas = [];
+  const ahead = S.head > S.remote ? S.head - S.remote : 0;
+  const behind = S.remote > S.head ? S.remote - S.head : 0;
+  let rama = `## ${S.branch}...origin/${S.branch}`;
+  if(ahead) rama += ` [ahead ${ahead}]`;
+  if(behind) rama += ` [behind ${behind}]`;
+  lineas.push(`<span class="branch">${rama}</span>`);
+  const di = diffIndex(), dw = diffWork();
+  if(di==='new') lineas.push('<span class="staged">A  nota.txt</span>');
+  if(di==='mod') lineas.push('<span class="staged">M  nota.txt</span>');
+  if(di==='del') lineas.push('<span class="staged">D  nota.txt</span>');
+  if(dw==='mod') lineas.push('<span class="unstaged"> M nota.txt</span>');
+  if(dw==='del') lineas.push('<span class="unstaged"> D nota.txt</span>');
+  if(dw==='untracked') lineas.push('<span class="untracked">?? nota.txt</span>');
+  if(!dirty() && ahead===0 && behind===0) lineas.push('<span class="untracked">nothing to commit, working tree clean</span>');
+  if(!dirty() && (ahead||behind)) lineas.push('<span class="untracked">nothing to commit, working tree clean</span>');
+  $('#status').innerHTML = lineas.join('\n');
+
+  $('#estado').textContent = `${S.branch} · ${dirty()?'cambios sin confirmar':'limpio'}${ahead?` · ahead ${ahead}`:''}${behind?` · behind ${behind}`:''}`;
+}
+
+function renderLog(){
+  $('#log').innerHTML = S.commits.map((c,i)=>{
+    const marcas = [];
+    if(i===S.head) marcas.push('<span class="head">HEAD -> main</span>');
+    if(i===S.remote) marcas.push('<span class="rem">origin/main</span>');
+    return `<div class="commit"><span class="id">${c.id}</span> ${esc(c.msg)} ${marcas.join(' · ')}</div>`;
+  }).join('');
+}
+
+function renderAcciones(){
+  $('#acciones').innerHTML = acciones.length
+    ? acciones.map(a=>`<li class="${a.tipo}"><b>${esc(a.msg)}</b></li>`).join('')
+    : '<li>Sin acciones todavía.</li>';
+}
+
+function renderRetos(){
+  const h = headC(), r = remC();
+  const publicar = S.remote > 0 && S.work.exists && r.exists && r.content===S.work.content && S.head===S.remote && !dirty();
+  const preparar = S.index.exists && S.work.exists && S.index.content===S.work.content && diffIndex()!=='clean';
+  const deshacer = resetSoftUsado && diffIndex()!=='clean' && S.work.exists && S.index.content===S.work.content;
+  const retos = [
+    ['Publica un cambio: el remoto debe tener tu contenido y HEAD = origin/main.', publicar],
+    ['Prepara un cambio: el índice debe coincidir con el working pero no con HEAD.', preparar],
+    ['Deshaz el último commit sin perder el cambio: usa reset --soft y deja el cambio en staging.', deshacer]
+  ];
+  $('#retos').innerHTML = retos.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+
+function render(){
+  renderZonas();
+  renderStatus();
+  renderLog();
+  renderAcciones();
+  renderRetos();
+}
+
+function comando(cmd){
+  const h = headC();
+  if(cmd==='crear'){
+    S.work.exists = true;
+    S.work.content = 'Nuevo contenido';
+    log('Fichero creado en working directory');
+    render();
+    $('#editor')?.focus();
+    return;
+  }
+  if(cmd==='add'){
+    if(!S.work.exists){ log('No hay fichero que añadir', 'err'); render(); return; }
+    S.index = { exists:true, content:S.work.content };
+    log('git add nota.txt → preparado en staging');
+    render(); return;
+  }
+  if(cmd==='restore'){
+    S.index = { exists:h.exists, content:h.content };
+    log('git restore --staged nota.txt → índice = HEAD');
+    render(); return;
+  }
+  if(cmd==='rmcached'){
+    if(!S.index.exists){ log('nota.txt no está en el índice', 'err'); render(); return; }
+    S.index = { exists:false, content:'' };
+    log('git rm --cached nota.txt → deja de seguirse');
+    render(); return;
+  }
+  if(cmd==='commit'){
+    if(diffIndex()==='clean'){ log('Nada preparado: git commit falla', 'err'); render(); return; }
+    const msg = $('#msg').value.trim() || 'cambio';
+    const c = { id:nuevoId(), msg, exists:S.index.exists, content:S.index.content };
+    S.commits.push(c);
+    S.head = S.commits.length-1;
+    resetSoftUsado = false;
+    log(`git commit -m "${msg}" → ${c.id}`);
+    render(); return;
+  }
+  if(cmd==='push'){
+    if(S.head < S.remote){ log('push rechazado: estás detrás del remoto; haz pull', 'err'); render(); return; }
+    if(S.head === S.remote){ log('Everything up-to-date'); render(); return; }
+    S.remote = S.head;
+    log(`git push → origin/main = ${remC().id}`);
+    render(); return;
+  }
+  if(cmd==='fetch'){
+    if(S.remote > S.head) log(`git fetch → origin/main tiene ${S.remote-S.head} commit(s) nuevo(s)`);
+    else log('git fetch → sin novedades');
+    render(); return;
+  }
+  if(cmd==='pull'){
+    if(dirty()){ log('pull cancelado: tienes cambios locales sin confirmar', 'err'); render(); return; }
+    if(S.head === S.remote){ log('Already up to date'); render(); return; }
+    if(S.head > S.remote){ log('pull: histories diverged (no fast-forward en esta demo)', 'err'); render(); return; }
+    S.head = S.remote;
+    S.index = { exists:remC().exists, content:remC().content };
+    S.work  = { exists:remC().exists, content:remC().content };
+    log(`git pull → fast-forward a ${remC().id}`);
+    render(); return;
+  }
+  if(cmd==='checkout'){
+    if(!S.index.exists){ log('No hay versión en el índice para restaurar', 'err'); render(); return; }
+    S.work = { exists:true, content:S.index.content };
+    log('git checkout -- nota.txt → working = índice');
+    render(); return;
+  }
+  if(cmd.startsWith('reset')){
+    if(S.head === 0){ log('No hay commit anterior', 'err'); render(); return; }
+    const target = S.head - 1;
+    if(cmd==='resetsoft'){
+      S.head = target;
+      resetSoftUsado = true;
+      log(`git reset --soft HEAD~1 → HEAD = ${headC().id}; cambios en staging`);
+    }else if(cmd==='resetmixed'){
+      S.head = target;
+      S.index = { exists:headC().exists, content:headC().content };
+      resetSoftUsado = false;
+      log(`git reset --mixed HEAD~1 → HEAD e índice = ${headC().id}`);
+    }else{
+      S.head = target;
+      S.index = { exists:headC().exists, content:headC().content };
+      S.work  = { exists:headC().exists, content:headC().content };
+      resetSoftUsado = false;
+      log(`git reset --hard HEAD~1 → se pierden los cambios (${headC().id})`, 'err');
+    }
+    render(); return;
+  }
+  if(cmd==='externo'){
+    if(S.head !== S.remote){ log('Hay cambios locales: no se simula otro commit remoto', 'err'); render(); return; }
+    const c = { id:nuevoId(), msg:'cambio de otro alumno', exists:true, content:`Cambio remoto ${S.commits.length}` };
+    S.commits.push(c);
+    S.remote = S.commits.length-1;
+    log(`Otro alumno hizo push: origin/main = ${c.id} (haz fetch/pull)`);
+    render(); return;
+  }
+}
+
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-cmd]');
+  if(b){ comando(b.dataset.cmd); }
+});
+$('#reset').addEventListener('click', ()=>{ inicial(); render(); log('Estado reiniciado'); renderAcciones(); });
+$('#externo').addEventListener('click', ()=>comando('externo'));
+
+inicial();
+render();
+</script>
+</body>
+</html>

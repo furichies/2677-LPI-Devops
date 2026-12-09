@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recursos y temario · LPI DevOps 701-200</title>
+<script src="vendor/tailwind.js"></script>
+<style>
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f1f5f9}
+  .gradient-text{background:linear-gradient(120deg,#0e7490 0%,#155e75 45%,#7c3aed 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  a.ext{color:#0e7490;text-decoration:underline;text-underline-offset:2px}
+  a.ext:hover{color:#155e75}
+</style>
+</head>
+<body class="min-h-screen text-slate-900">
+<nav class="bg-white shadow-sm sticky top-0 z-40 border-b border-slate-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
+    <a href="index.html" class="flex items-center gap-3">
+      <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-700 to-violet-700 text-white font-black">D</span>
+      <span class="text-lg font-bold gradient-text">LPI DevOps · 701-200</span>
+    </a>
+    <div class="flex gap-1 sm:gap-2 text-sm font-medium">
+      <a href="index.html" class="px-3 py-2 rounded-lg hover:bg-slate-100">Inicio</a>
+      <a href="estadisticas.html" class="px-3 py-2 rounded-lg hover:bg-slate-100">Estadísticas</a>
+      <a href="recursos.html" class="px-3 py-2 rounded-lg bg-cyan-50 text-cyan-800">Recursos</a>
+    </div>
+  </div>
+</nav>
+
+<main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <h1 class="text-3xl font-black gradient-text mb-2">Temario y recursos</h1>
+  <p class="text-slate-500 mb-8">Examen <strong>701-200 · LPI DevOps Tools Engineer</strong>. 60 preguntas, 90 minutos, nota de corte orientativa del 70 %.</p>
+
+  <section class="bg-white border border-slate-200 rounded-2xl p-6 mb-6">
+    <h2 class="text-xl font-bold mb-4">Pesos oficiales por sección</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200">
+          <tr><th class="py-2 pr-4">Código</th><th class="py-2 pr-4">Sección</th><th class="py-2 pr-4">Peso</th><th class="py-2">Qué se pregunta</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 align-top">
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">701.1</td><td class="py-3 pr-4 font-semibold">Desarrollo de software moderno</td><td class="py-3 pr-4">6</td><td class="py-3">Monolito/SOA/microservicios, REST, 12-factor, cloud native, ágil.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">701.2</td><td class="py-3 pr-4 font-semibold">Componentes y plataformas estándar</td><td class="py-3 pr-4">3</td><td class="py-3">Bases de datos, colas, caché, almacenamiento de objetos, IaaS/PaaS/FaaS.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">701.3</td><td class="py-3 pr-4 font-semibold">Gestión de código fuente</td><td class="py-3 pr-4">6</td><td class="py-3">Git (ramas, merge/rebase, tags, remotos, submódulos), SVN/CVS.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">701.4</td><td class="py-3 pr-4 font-semibold">Integración y entrega continuas</td><td class="py-3 pr-4">3</td><td class="py-3">Pipeline, artefacto único, SemVer, GitOps, blue/green, canary.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">701.5</td><td class="py-3 pr-4 font-semibold">Composición, licencias y open source</td><td class="py-3 pr-4">2</td><td class="py-3">Dependencias, licencias permisivas/copyleft, SBOM, cumplimiento.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">702.1</td><td class="py-3 pr-4 font-semibold">Gestión de contenedores</td><td class="py-3 pr-4">5</td><td class="py-3">Docker/Podman, ciclo de vida, redes, volúmenes, límites.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">702.2</td><td class="py-3 pr-4 font-semibold">Orquestación de contenedores</td><td class="py-3 pr-4">3</td><td class="py-3">Docker Compose / podman-compose, pilas multi-contenedor.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">702.3</td><td class="py-3 pr-4 font-semibold">Creación de imágenes</td><td class="py-3 pr-4">5</td><td class="py-3">Dockerfile, capas y caché, multi-stage, registros, escaneo.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">703.1</td><td class="py-3 pr-4 font-semibold">Arquitectura y uso de Kubernetes</td><td class="py-3 pr-4">4</td><td class="py-3">Control plane, nodos, kubeconfig, kubectl, API.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">703.2</td><td class="py-3 pr-4 font-semibold">Operaciones básicas de Kubernetes</td><td class="py-3 pr-4">7</td><td class="py-3">Pods, Deployments, Services, Ingress, PV/PVC, RBAC, sondas.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">703.3</td><td class="py-3 pr-4 font-semibold">Gestión de paquetes de Kubernetes</td><td class="py-3 pr-4">2</td><td class="py-3">Helm 3 (charts, releases, values), Kustomize.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">704.1</td><td class="py-3 pr-4 font-semibold">Seguridad nativa de la nube</td><td class="py-3 pr-4">4</td><td class="py-3">Menor privilegio, secretos, TLS/OIDC, RBAC, cadena de suministro.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">704.2</td><td class="py-3 pr-4 font-semibold">Monitoreo con Prometheus</td><td class="py-3 pr-4">6</td><td class="py-3">Pull/exporters, tipos de métricas, PromQL, Alertmanager.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">704.3</td><td class="py-3 pr-4 font-semibold">Gestión y análisis de registros</td><td class="py-3 pr-4">2</td><td class="py-3">journald/syslog, pipeline de logs, Loki vs ELK, LogQL.</td></tr>
+          <tr><td class="py-3 pr-4 font-mono font-bold text-cyan-700">704.4</td><td class="py-3 pr-4 font-semibold">Seguimiento (tracing)</td><td class="py-3 pr-4">2</td><td class="py-3">Trace/span, W3C, OpenTelemetry, OTLP, Jaeger/Tempo.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="grid md:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white border border-slate-200 rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-3">Fuentes oficiales</h2>
+      <ul class="space-y-2 text-sm">
+        <li>• <a class="ext" href="https://www.lpi.org/our-certifications/devops-tools-engineer/" target="_blank" rel="noopener">Página oficial de la certificación</a></li>
+        <li>• <a class="ext" href="https://www.lpi.org/our-certifications/exam-701-objectives/" target="_blank" rel="noopener">Objetivos detallados del examen 701</a></li>
+        <li>• <a class="ext" href="https://learning.lpi.org/en/learning-materials/701-200/" target="_blank" rel="noopener">Learning materials 701-200 (LPI)</a></li>
+        <li>• <a class="ext" href="https://wiki.lpi.org/wiki/DevOps_Tools_Engineer" target="_blank" rel="noopener">Wiki LPI · DevOps Tools Engineer</a></li>
+        <li>• <a class="ext" href="https://docs.docker.com/" target="_blank" rel="noopener">Documentación de Docker</a> · <a class="ext" href="https://podman.io/docs" target="_blank" rel="noopener">Podman</a></li>
+        <li>• <a class="ext" href="https://kubernetes.io/docs/home/" target="_blank" rel="noopener">Documentación de Kubernetes</a> · <a class="ext" href="https://helm.sh/docs/" target="_blank" rel="noopener">Helm</a></li>
+        <li>• <a class="ext" href="https://prometheus.io/docs/" target="_blank" rel="noopener">Prometheus</a> · <a class="ext" href="https://opentelemetry.io/docs/" target="_blank" rel="noopener">OpenTelemetry</a></li>
+        <li>• <a class="ext" href="https://git-scm.com/book/es/v2" target="_blank" rel="noopener">Pro Git (en español)</a></li>
+      </ul>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-6">
+      <h2 class="text-lg font-bold mb-3">Material del aula</h2>
+      <ul class="space-y-2 text-sm">
+        <li>• <code class="bg-slate-100 px-1.5 py-0.5 rounded">devops2.0/GLM-dev/contenido/temas/</code> — visión de cada tema.</li>
+        <li>• <code class="bg-slate-100 px-1.5 py-0.5 rounded">devops2.0/GLM-dev/contenido/secciones/</code> — 15 secciones oficiales.</li>
+        <li>• <code class="bg-slate-100 px-1.5 py-0.5 rounded">devops2.0/GLM-dev/contenido/examenes/</code> — ejercicios tipo examen.</li>
+        <li>• <code class="bg-slate-100 px-1.5 py-0.5 rounded">devops2.0/GLM-dev/contenido/entorno/</code> — laboratorio (Gitea, Docker/Podman, k3s, Prometheus).</li>
+        <li>• <code class="bg-slate-100 px-1.5 py-0.5 rounded">LPI-Devops-v2.0/</code> — transparencias y artefactos interactivos.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="bg-slate-900 text-slate-200 rounded-2xl p-6 mb-6">
+    <h2 class="text-lg font-bold text-white mb-3">Cómo usar el simulador</h2>
+    <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300">
+      <li><strong>Examen completo (60):</strong> hazlo de una tirada, con cronómetro y sin mirar apuntes. Es la medida más fiable.</li>
+      <li><strong>Modo reducido (30):</strong> para días con poco tiempo; mantiene el reparto por secciones.</li>
+      <li><strong>Práctica (20):</strong> corrige al instante y explica cada respuesta. En las preguntas de selección múltiple, marca todas las opciones y pulsa <em>Comprobar selección</em>.</li>
+      <li><strong>Repaso de fallos:</strong> vuelve solo sobre lo que has fallado; sale de la lista cuando la aciertas.</li>
+      <li>Revisa siempre el <strong>desglose por sección</strong>: dos temas flojos hunden la nota aunque el resto esté bien.</li>
+    </ol>
+  </section>
+
+  <section class="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-sm text-amber-900">
+    <h2 class="text-lg font-bold mb-2">Sobre las preguntas</h2>
+    <p class="mb-2">Este banco contiene <strong>preguntas originales</strong> redactadas a partir de los objetivos oficiales y del material del curso. Se han usado bancos de práctica públicos (CertArea, ExamTopics, EduSum, PassItExams, Udemy) solo como referencia de <em>temas y estilo</em>: no se reproducen preguntas filtradas del examen real.</p>
+    <p>Los «braindumps» vulneran el acuerdo de confidencialidad de LPI y además suelen estar desactualizados o con respuestas erróneas. Estudiar el temario y practicar con preguntas razonadas es más rentable que memorizar filtraciones.</p>
+  </section>
+</main>
+
+<footer class="border-t border-slate-200 bg-white mt-12">
+  <div class="max-w-7xl mx-auto px-4 py-6 text-center text-xs text-slate-400">Simulador no oficial · LPI DevOps Tools Engineer 701-200</div>
+</footer>
+</body>
+</html>

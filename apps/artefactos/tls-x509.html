@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TLS y cadena X.509 — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--violet:#a78bfa;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1350px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.74rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+.chk{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted)}.chk input{accent-color:var(--gold)}
+.chain{display:grid;grid-template-columns:1fr 36px 1fr 36px 1fr;gap:6px;align-items:center;margin-bottom:14px}
+.cert{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent,var(--blue));border-radius:14px;padding:12px;min-height:150px;transition:.2s}
+.cert.off{opacity:.35;filter:saturate(.3)}
+.cert.bad{border-color:var(--red);box-shadow:0 0 0 2px #bb202633}
+.cert h3{font-size:.82rem;display:flex;align-items:center;gap:6px}.cert .ico{font-size:1.1rem}
+.cert .f{font-size:.66rem;color:var(--muted);display:flex;justify-content:space-between;gap:6px;margin-top:4px}.cert .f b{color:var(--text);font-weight:600}
+.cert .ok{color:var(--ok)}.cert .ko{color:#f3a3a7}
+.flecha{text-align:center;color:var(--gold);font-size:1.1rem}.flecha.off{color:var(--red);opacity:.5}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+.pasos{list-style:none;display:flex;flex-direction:column;gap:3px}
+.paso{display:flex;gap:8px;align-items:center;font-size:.74rem;color:var(--muted);padding:4px 0;border-bottom:1px dashed #33373c}
+.paso .n{width:18px;height:18px;border-radius:50%;background:#20242a;border:1px solid var(--line);font-size:.6rem;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.paso.ok{color:var(--text)}.paso.ok .n{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+.paso.err{color:#f3a3a7}.paso.err .n{background:#3d1719;border-color:#8a2a2f;color:#f3a3a7}
+.resultado{font-size:.76rem;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:#15181b;color:var(--muted);margin-top:10px;line-height:1.45}
+.resultado.ok{color:#9be3bd;border-color:#2c7a55;background:#143d2b}.resultado.err{color:#f3a3a7;border-color:#8a2a2f;background:#3d1719}
+.errores{list-style:none;margin-top:6px;font-size:.7rem;color:#f3a3a7;line-height:1.45}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.74rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:950px){.chain{grid-template-columns:1fr}.flecha{display:none}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">704.1</span><h1>TLS y cadena X.509 <small>raíz → intermedia → servidor · SAN · fechas · mTLS</small></h1></header>
+<main>
+  <p class="teoria">
+    El cliente confía en una <b>CA raíz</b>; el servidor presenta su certificado y, si existe, la
+    <b>intermedia</b>. El cliente valida cadena, fechas y <b>SAN</b>. Rompe una pieza y mira el error
+    exacto del handshake.
+  </p>
+
+  <div class="barra">
+    <button class="btn gold" id="run">Validar / handshake</button>
+    <button class="btn red" id="reset">Reiniciar</button>
+    <label class="chk"><input type="checkbox" id="inter" checked> Intermedia presente</label>
+    <label class="chk"><input type="checkbox" id="expired"> Certificado caducado</label>
+    <label class="chk"><input type="checkbox" id="san" checked> SAN = aula.local</label>
+    <label class="chk"><input type="checkbox" id="self"> Autofirmado</label>
+    <label class="chk"><input type="checkbox" id="mtls"> Servidor exige mTLS</label>
+    <label class="chk"><input type="checkbox" id="clientcert"> Cliente presenta certificado</label>
+  </div>
+
+  <section class="chain">
+    <article class="cert" id="c-root" style="--accent:var(--gold)"><h3><span class="ico">🏛️</span> CA raíz</h3><div class="f"><span>Trust store</span><b class="ok">confiada</b></div><div class="f"><span>Sujeto</span><b>Aula Root CA</b></div><div class="f"><span>Firma</span><b>autofirmada</b></div></article>
+    <div class="flecha" id="f1">→</div>
+    <article class="cert" id="c-inter" style="--accent:var(--violet)"><h3><span class="ico">🏢</span> CA intermedia</h3><div class="f"><span>Emitida por</span><b>Aula Root CA</b></div><div class="f"><span>Uso</span><b>firmar servidores</b></div><div class="f"><span>Estado</span><b id="inter-estado" class="ok">presente</b></div></article>
+    <div class="flecha" id="f2">→</div>
+    <article class="cert" id="c-server" style="--accent:var(--blue)"><h3><span class="ico">🖥️</span> Certificado servidor</h3><div class="f"><span>CN / SAN</span><b id="san-estado">aula.local</b></div><div class="f"><span>Validez</span><b id="fecha-estado" class="ok">vigente</b></div><div class="f"><span>Firmado por</span><b id="emisor">Aula Intermediate</b></div></article>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h3>Handshake TLS <span class="tag">cliente ↔ servidor</span></h3>
+      <ol class="pasos" id="pasos"></ol>
+      <div class="resultado" id="resultado">Pulsa «Validar / handshake».</div>
+      <ul class="errores" id="errores"></ul>
+    </section>
+    <section class="panel">
+      <h3>Qué valida el cliente <span class="tag">en orden</span></h3>
+      <ol class="pasos">
+        <li class="paso ok"><span class="n">1</span><span>La cadena llega a una CA raíz del trust store.</span></li>
+        <li class="paso ok"><span class="n">2</span><span>Las firmas de cada certificado son válidas.</span></li>
+        <li class="paso ok"><span class="n">3</span><span>El certificado está dentro de su validez.</span></li>
+        <li class="paso ok"><span class="n">4</span><span>El SAN contiene el host solicitado (<code>aula.local</code>).</span></li>
+        <li class="paso ok"><span class="n">5</span><span>Si hay mTLS, el cliente presenta un certificado válido.</span></li>
+      </ol>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+let S;
+function inicial(){
+  S={ran:false,errors:[],flags:{valid:false,inter:false,mtls:false}};
+  $('#inter').checked=true;$('#expired').checked=false;$('#san').checked=true;$('#self').checked=false;$('#mtls').checked=false;$('#clientcert').checked=false;
+  render();
+}
+function validar(){
+  const inter=$('#inter').checked, exp=$('#expired').checked, san=$('#san').checked,
+        self=$('#self').checked, mtls=$('#mtls').checked, cc=$('#clientcert').checked;
+  const e=[];
+  if(exp) e.push('certificado caducado: notAfter < ahora');
+  if(self) e.push('certificado autofirmado: no encadena a la CA raíz');
+  else if(!inter) e.push('falta la CA intermedia: cadena incompleta');
+  if(!san) e.push('hostname mismatch: el SAN no contiene aula.local');
+  if(mtls && !cc) e.push('mTLS: el servidor exige certificado de cliente y el cliente no lo presenta');
+  S.errors=e; S.ran=true;
+  if(!e.length){S.flags.valid=true;if(inter)S.flags.inter=true;if(mtls&&cc)S.flags.mtls=true;}
+  render();
+}
+function render(){
+  const inter=$('#inter').checked, exp=$('#expired').checked, san=$('#san').checked, self=$('#self').checked, mtls=$('#mtls').checked, cc=$('#clientcert').checked;
+  $('#c-inter').classList.toggle('off',!inter||self);
+  $('#f1').classList.toggle('off',!inter||self);
+  $('#f2').classList.toggle('off',!inter||self);
+  $('#inter-estado').textContent=inter?'presente':'ausente';
+  $('#inter-estado').className=inter?'ok':'ko';
+  $('#san-estado').textContent=san?'aula.local':'otro.dominio';
+  $('#san-estado').className=san?'':'ko';
+  $('#fecha-estado').textContent=exp?'caducado':'vigente';
+  $('#fecha-estado').className=exp?'ko':'ok';
+  $('#emisor').textContent=self?'él mismo (autofirmado)':inter?'Aula Intermediate':'Aula Intermediate (no enviada)';
+  const ok=S.ran&&!S.errors.length;
+  $('#c-server').classList.toggle('bad',S.ran&&!!S.errors.length);
+  $('#c-inter').classList.toggle('bad',S.ran&&!inter&&!self);
+  const pasos=[
+    ['ClientHello: versiones y cifrados',true],
+    ['ServerHello + certificado (y cadena)',true],
+    ['El cliente valida cadena, fechas y SAN',ok],
+    ['Acuerdo de claves de sesión',ok],
+    ['Canal cifrado con AES/ChaCha20',ok]
+  ];
+  $('#pasos').innerHTML=pasos.map(([t,o],i)=>{
+    const err=S.ran&&i>=2&&!ok;
+    return `<li class="paso ${o?'ok':err?'err':''}"><span class="n">${o?'✓':err?'!':i+1}</span><span>${t}</span></li>`;
+  }).join('');
+  $('#resultado').className='resultado '+(S.ran?(ok?'ok':'err'):'');
+  $('#resultado').textContent=S.ran?(ok?'Handshake OK: certificado válido y canal cifrado.':`Handshake fallido: ${S.errors.length} error(es).`):'Pulsa «Validar / handshake».';
+  $('#errores').innerHTML=S.ran?S.errors.map(e=>`<li>· ${e}</li>`).join(''):'';
+  renderRetos();
+}
+function renderRetos(){
+  const r=[['Consigue un handshake válido con la cadena completa.',S.flags.valid],['Mantén la CA intermedia presente y el SAN correcto.',S.flags.inter],['Activa mTLS y que el cliente presente certificado.',S.flags.mtls]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+['inter','expired','san','self','mtls','clientcert'].forEach(id=>$('#'+id).addEventListener('change',()=>{S.ran=false;render();}));
+$('#run').addEventListener('click',validar);
+$('#reset').addEventListener('click',inicial);
+inicial();
+</script>
+</body>
+</html>

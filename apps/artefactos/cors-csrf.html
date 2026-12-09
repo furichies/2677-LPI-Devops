@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CORS y CSRF — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1300px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.74rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+select{background:#15181b;border:1px solid var(--line);border-radius:7px;color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:.7rem;padding:4px 6px}
+.chk{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted)}.chk input{accent-color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+pre.k{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;line-height:1.45;color:#c9ccd1;background:#15181b;border:1px solid var(--line);border-radius:9px;padding:9px;white-space:pre-wrap;word-break:break-word;max-height:210px;overflow:auto}
+.resultado{font-size:.76rem;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:#15181b;color:var(--muted);margin-top:9px;line-height:1.45}
+.resultado.ok{color:#9be3bd;border-color:#2c7a55;background:#143d2b}.resultado.err{color:#f3a3a7;border-color:#8a2a2f;background:#3d1719}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.73rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">704.1</span><h1>CORS y CSRF en el navegador <small>origen · preflight · credenciales · token anti-CSRF</small></h1></header>
+<main>
+  <p class="teoria">
+    <b>CORS</b> decide qué orígenes pueden <i>leer</i> respuestas del API; <b>CSRF</b> evita que un sitio
+    ajeno envíe acciones autenticadas por cookie. Cambia las cabeceras y mira la decisión del navegador.
+  </p>
+
+  <div class="barra">
+    <label class="chk">Origen <select id="origin"><option>https://app.aula</option><option>https://evil.example</option></select></label>
+    <label class="chk">API permite <select id="allow"><option>https://app.aula</option><option>*</option><option>(ninguno)</option></select></label>
+    <label class="chk"><input type="checkbox" id="cred"> Credenciales (cookies)</label>
+    <label class="chk"><input type="checkbox" id="pre"> Preflight OPTIONS</label>
+    <label class="chk"><input type="checkbox" id="token"> Token CSRF</label>
+    <label class="chk"><input type="checkbox" id="samesite"> Cookie SameSite</label>
+    <button class="btn gold" id="reset">Reiniciar</button>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h3>Acciones</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn blue" id="get">GET /datos</button>
+        <button class="btn red" id="post">POST /transferir</button>
+      </div>
+      <div class="resultado" id="resultado">Elige un origen y lanza una petición.</div>
+      <h3 style="margin-top:10px">Decisión del navegador</h3>
+      <pre class="k" id="decision"></pre>
+    </section>
+    <section class="panel">
+      <h3>HTTP <span class="tag">petición y respuesta</span></h3>
+      <pre class="k" id="http"></pre>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+let S={flags:{cors:false,block:false,csrf:false}};
+function inicial(){
+  $('#origin').value='https://app.aula';$('#allow').value='https://app.aula';
+  $('#cred').checked=false;$('#pre').checked=false;$('#token').checked=false;$('#samesite').checked=false;
+  $('#resultado').className='resultado';$('#resultado').textContent='Elige un origen y lanza una petición.';
+  $('#decision').textContent='';$('#http').textContent='';renderRetos();
+}
+function pedir(method){
+  const origin=$('#origin').value, allow=$('#allow').value, cred=$('#cred').checked,
+        pre=$('#pre').checked, token=$('#token').checked, samesite=$('#samesite').checked;
+  let http='', dec='', ok=true, code=200;
+
+  if(pre){
+    http+=`OPTIONS /${method==='GET'?'datos':'transferir'} HTTP/1.1\nOrigin: ${origin}\nAccess-Control-Request-Method: ${method}\n\n`;
+    if(allow==='(ninguno)'||(allow!==origin&&allow!=='*')){ ok=false; code=403; http+='HTTP/1.1 403 Forbidden\n(sin Access-Control-Allow-Origin)'; dec='Preflight bloqueado: el origen no está permitido.'; }
+    else { http+=`HTTP/1.1 204 No Content\nAccess-Control-Allow-Origin: ${allow}\nAccess-Control-Allow-Methods: GET, POST\nAccess-Control-Allow-Credentials: ${cred?'true':'false'}`; dec='Preflight OK: el navegador enviará la petición real.'; }
+  }
+
+  if(method==='GET'){
+    http+=`\nGET /datos HTTP/1.1\nOrigin: ${origin}\nCookie: ${cred?'sid=abc':'(sin cookies)'}\n\n`;
+    if(allow==='(ninguno)'||(allow!==origin&&allow!=='*')){ ok=false; code=403; http+='HTTP/1.1 403 Forbidden\n(sin CORS)'; dec='El navegador bloquea la lectura: CORS no permite este origen.'; }
+    else if(allow==='*'&&cred){ ok=false; code=403; http+='HTTP/1.1 200 OK\nAccess-Control-Allow-Origin: *\n(credentials no permitido con *)'; dec='Bloqueado: `*` no puede usarse con credenciales.'; }
+    else { http+=`HTTP/1.1 200 OK\nAccess-Control-Allow-Origin: ${allow}\nAccess-Control-Allow-Credentials: ${cred?'true':'false'}\n\n{"datos":"ok"}`; dec='Lectura permitida por CORS.'; }
+  }else{
+    http+=`\nPOST /transferir HTTP/1.1\nOrigin: ${origin}\nCookie: ${samesite?'(SameSite impide el envío)':'sid=abc'}\nX-CSRF-Token: ${token?'tok-123':'(ausente)'}\n\n`;
+    if(samesite){ ok=false; code=401; http+='HTTP/1.1 401 Unauthorized\n(la cookie no viaja)'; dec='SameSite evita el envío de la cookie desde otro sitio.'; }
+    else if(token){ ok=false; code=403; http+='HTTP/1.1 403 Forbidden\n{"error":"CSRF token inválido"}'; dec='Token CSRF ausente/incorrecto: acción bloqueada.'; }
+    else { http+='HTTP/1.1 200 OK\n{"transferencia":"hecha"}'; dec='¡CSRF! El sitio ajeno envía una acción con la cookie de la víctima.'; }
+  }
+  $('#http').textContent=http.trim();
+  $('#decision').textContent=dec;
+  $('#resultado').className='resultado '+(ok?'ok':'err');
+  $('#resultado').textContent=`${method} ${ok?'permitida':'bloqueada'} · HTTP ${code}`;
+  if(method==='GET'&&ok&&origin===allow&&allow!=='*'&&cred) S.flags.cors=true;
+  if(origin==='https://evil.example'&&!ok) S.flags.block=true;
+  if(method==='POST'&&!ok&&token) S.flags.csrf=true;
+  renderRetos();
+}
+function renderRetos(){
+  const r=[['Permite a https://app.aula leer con credenciales.',S.flags.cors],['Bloquea a https://evil.example.',S.flags.block],['Activa el token CSRF y bloquea el POST del atacante.',S.flags.csrf]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+$('#get').addEventListener('click',()=>pedir('GET'));
+$('#post').addEventListener('click',()=>pedir('POST'));
+$('#reset').addEventListener('click',inicial);
+inicial();
+</script>
+</body>
+</html>

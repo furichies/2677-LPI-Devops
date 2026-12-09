@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migración expand/contract — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--violet:#a78bfa;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1350px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.75rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.pasos{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.paso{font-size:.64rem;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#20242a;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+.paso.on{background:var(--gold);color:#1d2023;border-color:var(--gold);font-weight:700}.paso.done{border-color:#2c7a55;color:#9be3bd}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+table{width:100%;border-collapse:collapse;font-size:.76rem}th,td{text-align:left;padding:6px 5px;border-bottom:1px solid #33373c}th{font-size:.62rem;text-transform:uppercase;color:var(--muted);letter-spacing:.4px}
+td code{font-family:ui-monospace,Consolas,monospace;color:var(--ok);font-size:.7rem}
+.col-nueva{color:var(--gold)!important;font-weight:700}
+.app{border:1px solid var(--line);border-radius:10px;padding:10px;background:#1b1e22;margin-top:8px}
+.app h4{font-size:.8rem;display:flex;justify-content:space-between;gap:8px}.app .ver{font-family:ui-monospace,Consolas,monospace;color:var(--gold);font-size:.72rem}
+.app p{font-size:.7rem;color:var(--muted);margin-top:4px;line-height:1.45}
+.app code{color:var(--blue);font-family:ui-monospace,Consolas,monospace}
+.estado{font-size:.74rem;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#15181b;color:var(--muted);margin-top:10px;line-height:1.4}
+.estado.ok{color:#9be3bd;border-color:#2c7a55;background:#143d2b}.estado.err{color:#f3a3a7;border-color:#8a2a2f;background:#3d1719}.estado.warn{color:#f0b46a;border-color:#7a5a2a;background:#2e2518}
+.log{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto;margin-top:8px}
+.log li{font-size:.71rem;color:var(--muted);border-bottom:1px dashed #33373c;padding:3px 0}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.74rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">701.1</span><h1>Migración expand/contract <small>esquema y aplicación avanzan por separado: añade, migra, cambia y elimina sin downtime</small></h1></header>
+<main>
+  <p class="teoria">
+    El esquema y la app no se despliegan al mismo tiempo. <b>Expand</b> añade lo nuevo sin romper lo
+    viejo; la app escribe ambos; se rellena; se cambia la lectura; y solo al final <b>contract</b>
+    elimina la columna antigua. Si inviertes el orden, rompes una versión.
+  </p>
+
+  <div class="barra">
+    <button class="btn gold" id="next">Siguiente</button>
+    <button class="btn" id="prev">Anterior</button>
+    <button class="btn red" id="rb-schema">Rollback esquema</button>
+    <button class="btn red" id="rb-app">Rollback app</button>
+    <button class="btn" id="reset">Reiniciar</button>
+    <span class="chk" id="resumen" style="margin-left:auto;font-size:.72rem;color:var(--muted)"></span>
+  </div>
+
+  <div class="pasos" id="pasos"></div>
+
+  <div class="grid">
+    <section class="panel">
+      <h3>Base de datos <span class="tag">tabla clientes</span></h3>
+      <table id="tabla"></table>
+      <h3 style="margin-top:12px">Esquema</h3>
+      <div class="app"><h4>Columnas <span class="ver" id="schema">v1</span></h4><p id="cols"></p></div>
+    </section>
+
+    <section class="panel">
+      <h3>Aplicación <span class="tag">qué lee y escribe</span></h3>
+      <div class="app"><h4>App <span class="ver" id="appver">v1</span></h4><p id="appinfo"></p></div>
+      <div class="estado" id="estado"></div>
+      <h3 style="margin-top:10px">Eventos</h3>
+      <ul class="log" id="log"></ul>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const STEPS=[
+  {t:'v1 estable',schema:'v1',app:'v1',desc:'Esquema y app v1: solo nombre.'},
+  {t:'expand',schema:'v2',app:'v1',desc:'Añade email NULL; la app v1 sigue igual.'},
+  {t:'deploy v2',schema:'v2',app:'v2',desc:'La app v2 escribe nombre y email; lee nombre.'},
+  {t:'backfill',schema:'v2',app:'v2',desc:'Rellena email de las filas antiguas.'},
+  {t:'switch reads',schema:'v2',app:'v21',desc:'La app v2.1 lee email; sigue escribiendo ambos.'},
+  {t:'contract',schema:'v3',app:'v21',desc:'Elimina nombre; solo queda email.'}
+];
+let S;
+function inicial(){S={step:0,schemaOverride:null,appOverride:null,logs:[],flags:{complete:false,rollback:false,orden:false}};render();}
+const schemaCols=()=>S.schemaOverride==='v1'?['id','nombre']:S.step>=5?['id','email']:S.step>=1?['id','nombre','email']:['id','nombre'];
+const appCols=()=>S.appOverride==='v1'?{read:['nombre'],write:['nombre']}:S.step>=4?{read:['email'],write:['email']}:S.step>=2?{read:['nombre'],write:['nombre','email']}:{read:['nombre'],write:['nombre']};
+const backfilled=()=>S.step>=3;
+function log(txt){S.logs.unshift(txt);S.logs=S.logs.slice(0,8);}
+function render(){
+  $('#pasos').innerHTML=STEPS.map((s,i)=>`<span class="paso ${i===S.step?'on':i<S.step?'done':''}">${i+1}. ${s.t}</span>`).join('');
+  const cols=schemaCols();
+  const rows=[{id:1,nombre:'Ana',email:backfilled()?'ana@aula':null},{id:2,nombre:'Luis',email:backfilled()?'luis@aula':null}];
+  $('#tabla').innerHTML=`<tr><th>id</th>${cols.includes('nombre')?'<th>nombre</th>':''}${cols.includes('email')?'<th class="col-nueva">email</th>':''}</tr>`+
+    rows.map(r=>`<tr><td>${r.id}</td>${cols.includes('nombre')?`<td>${r.nombre}</td>`:''}${cols.includes('email')?`<td>${r.email??'NULL'}</td>`:''}</tr>`).join('');
+  $('#schema').textContent=S.schemaOverride==='v1'?'v1':`v${S.step>=5?3:2}`;
+  $('#cols').innerHTML=cols.map(c=>`<code>${c}</code>`).join(' · ');
+  const a=appCols();
+  $('#appver').textContent=S.appOverride==='v1'?'v1':S.step>=4?'v2.1':S.step>=2?'v2':'v1';
+  $('#appinfo').innerHTML=`lee <code>${a.read.join(', ')}</code> · escribe <code>${a.write.join(', ')}</code>`;
+  const missing=[...a.read,...a.write].filter(c=>!cols.includes(c));
+  const estado=$('#estado');
+  if(missing.length){ estado.className='estado err'; estado.textContent=`ERROR: la app espera ${missing.join(', ')} y el esquema no lo tiene.`; if(S.schemaOverride||S.appOverride) S.flags.rollback=true; }
+  else if(S.step===5){ estado.className='estado ok'; estado.textContent='Contract completado: la app v2.1 y el esquema v3 usan email.'; }
+  else { estado.className='estado ok'; estado.textContent='Compatible: la app puede leer y escribir con el esquema actual.'; }
+  $('#resumen').textContent=STEPS[S.step].desc;
+  $('#log').innerHTML=S.logs.length?S.logs.map(x=>`<li>${x}</li>`).join(''):'<li>Sin eventos.</li>';
+  renderRetos();
+}
+function renderRetos(){
+  const r=[['Completa la migración hasta contract sin errores.',S.flags.complete],['Prueba un rollback mal ordenado: vuelve de v2 a v1 con la app v2.',S.flags.rollback],['Haz contract solo después del backfill (paso 4).',S.flags.orden]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+function next(){
+  if(S.step>=5) return;
+  S.schemaOverride=null; S.appOverride=null;
+  S.step++;
+  log(`Paso ${S.step+1}: ${STEPS[S.step].t}`);
+  if(S.step===5){S.flags.complete=true;if(backfilled())S.flags.orden=true;}
+  render();
+}
+function prev(){
+  if(S.step===0) return;
+  S.schemaOverride=null; S.appOverride=null;
+  S.step--;
+  const cols=schemaCols(), a=appCols();
+  const missing=[...a.read,...a.write].filter(c=>!cols.includes(c));
+  log(`Rollback al paso ${S.step+1}: ${STEPS[S.step].t}`);
+  if(missing.length){S.flags.rollback=true;log(`ERROR: la app v2 necesita ${missing.join(', ')}`);}
+  render();
+}
+$('#next').addEventListener('click',next);
+$('#prev').addEventListener('click',prev);
+$('#rb-schema').addEventListener('click',()=>{S.schemaOverride='v1';log('Rollback solo del esquema: se quita email');render();});
+$('#rb-app').addEventListener('click',()=>{S.appOverride='v1';log('Rollback solo de la app: vuelve a v1');render();});
+$('#reset').addEventListener('click',inicial);
+inicial();
+</script>
+</body>
+</html>

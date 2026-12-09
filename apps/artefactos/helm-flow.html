@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestor de paquetes Helm — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;
+  --blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px;max-width:1300px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px}
+.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:12px}
+input[type=text]{background:#20242a;border:1px solid var(--line);color:var(--text);border-radius:10px;
+  padding:9px 12px;min-width:250px;font-size:.86rem;font-family:ui-monospace,Consolas,monospace}
+input[type=text]:focus{outline:none;border-color:var(--gold)}
+select{background:#20242a;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font-size:.86rem}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 15px;font-weight:700;cursor:pointer;transition:.2s;font-size:.86rem;font-family:inherit}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.dang{background:transparent;color:#ff8f94;border:1px solid var(--red)}
+button.dang:hover{background:#bb202622}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;color:var(--gold);margin-bottom:10px}
+.valores{width:100%;border-collapse:collapse;font-family:ui-monospace,Consolas,monospace;font-size:.76rem}
+.valores td{padding:5px 6px;border-bottom:1px solid #3a3e4366}
+.valores td:first-child{color:var(--blue)}
+.valores .set{color:var(--gold);font-weight:700}
+.valores .set::after{content:" (--set)";font-size:.6rem;color:var(--muted);font-weight:400}
+.fichas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ficha{font-family:ui-monospace,Consolas,monospace;font-size:.68rem;border:1px solid var(--line);border-radius:8px;
+  padding:2px 8px;color:var(--muted);background:#20242a}
+.arbol{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;color:var(--muted);line-height:1.8;margin-top:10px}
+.arbol b{color:var(--text)}
+.aviso{display:none;border-radius:10px;padding:9px 14px;font-size:.84rem;margin:10px 0}
+.aviso.err{display:block;background:#3a2224;border:1px solid var(--red);color:#ffb9bc}
+.aviso.ok{display:block;background:#223a2e;border:1px solid var(--ok);color:#a9e8c6}
+.aviso b{font-weight:800}
+.release{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:16px;animation:expande .4s ease;position:relative;overflow:hidden}
+@keyframes expande{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.release.fuera{transition:.8s;opacity:0;transform:scale(.9)}
+.rel-cab{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.rel-cab h4{font-size:1rem}
+.rev{background:var(--gold);color:#1d2023;font-weight:800;border-radius:999px;font-size:.7rem;padding:2px 10px}
+.estado-r{font-size:.68rem;font-weight:800;letter-spacing:.5px;border-radius:999px;padding:2px 10px;text-transform:uppercase}
+.st-deployed{color:var(--ok);border:1px solid var(--ok);background:#3fbf7f1c}
+.st-superseded{color:var(--muted);border:1px solid var(--muted)}
+.st-uninstalled{color:#ff8f94;border:1px solid var(--red)}
+.diff{font-family:ui-monospace,Consolas,monospace;font-size:.74rem;color:var(--gold);background:#ffc10e14;
+  border:1px dashed var(--gold);border-radius:8px;padding:4px 10px;margin:8px 0}
+.recursos{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+.rec{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 13px;min-width:200px;
+  animation:cae2 .4s ease both}
+@keyframes cae2{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.rec .tipo{font-size:.6rem;letter-spacing:.6px;text-transform:uppercase;color:var(--blue);border:1px solid var(--blue);
+  border-radius:999px;padding:0 8px}
+.rec .n{font-weight:700;font-size:.86rem;margin:5px 0 3px}
+.rec .d{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;color:var(--muted)}
+.rec.camb{border-color:var(--gold);box-shadow:0 0 0 3px #ffc10e2e}
+.rec.camb::after{content:"▲ actualizado";float:right;font-size:.58rem;color:var(--gold);font-weight:800;margin-left:8px}
+.vacio{color:var(--muted);font-size:.85rem;text-align:center;padding:56px 20px;border:2px dashed var(--line);border-radius:14px}
+.hist{margin-top:14px}
+table.h{width:100%;border-collapse:collapse;font-family:ui-monospace,Consolas,monospace;font-size:.74rem}
+table.h th{text-align:left;color:var(--muted);font-weight:600;font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:1px solid var(--line);padding:6px 8px}
+table.h td{padding:6px 8px;border-bottom:1px solid #3a3e4355;color:var(--muted)}
+table.h tr.actual td{color:var(--text);background:#ffc10e0f}
+table.h td.rev-c{color:var(--gold);font-weight:700}
+.leccion{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.l{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.8rem;color:var(--muted)}
+.l b{display:block;color:var(--gold);margin-bottom:3px;font-size:.86rem}
+.l code{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.74rem}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">703.3</span>
+  <h1>Helm: charts, releases y values <small>install · upgrade · rollback · uninstall — LPI DevOps Tools Engineer 701-200</small></h1>
+</header>
+<main>
+
+<div class="teoria"><b>Helm empaqueta manifiestos como plantillas:</b> un <b>chart</b> (templates + values.yaml por defecto) se instala como una
+<b>release</b>; cada <code>upgrade</code> crea una revisión nueva que puedes deshacer con <code>rollback</code>.</div>
+
+<div class="barra">
+  <input type="text" id="set" placeholder="--set replicaCount=3   (o image.tag=v1.11.0)">
+  <button id="b-install">⬇ helm install</button>
+  <button class="sec" id="b-upgrade">⬆ helm upgrade</button>
+  <button class="sec" id="b-rollback">⟲ helm rollback</button>
+  <button class="dang" id="b-uninstall">🗑 helm uninstall</button>
+  <button class="sec" id="b-reset">↺ Reiniciar</button>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <h3>📦 El chart</h3>
+    <select id="chart" style="width:100%"></select>
+    <div class="arbol" id="arbol"></div>
+    <h3 style="margin-top:14px">⚙️ values.yaml → valores efectivos</h3>
+    <table class="valores" id="valores"></table>
+    <div class="aviso" id="aviso"></div>
+  </div>
+
+  <div class="panel">
+    <h3>🚀 Releases en el clúster</h3>
+    <div id="zona-release"></div>
+    <div class="hist" id="zona-hist"></div>
+  </div>
+</div>
+
+<div class="leccion">
+  <div class="l"><b>Chart = paquete de plantillas</b>Directorio con <code>Chart.yaml</code>, <code>values.yaml</code> y <code>templates/</code>: el mismo chart sirve a desarrollo y a producción cambiando values.</div>
+  <div class="l"><b>Release = instancia</b><code>helm install</code> renderiza las plantillas y crea los recursos. Puedes instalar el mismo chart varias veces con nombres distintos.</div>
+  <div class="l"><b>Values = parámetros</b>Los defaults del <code>values.yaml</code> se sobreescriben con <code>--set clave=valor</code> o con tu propio <code>-f valores-prod.yaml</code>.</div>
+  <div class="l"><b>Cada upgrade es una revisión</b>Helm guarda el manifiesto renderizado de cada revisión: <code>rollback</code> no «vuelve atrás», crea una revisión nueva con la config anterior.</div>
+</div>
+
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · 703.3 Gestor de paquetes Helm</footer>
+
+<script>
+const $=s=>document.querySelector(/^[a-zA-Z][\w-]*$/.test(s)?'#'+s:s);
+const CHARTS={
+ 'ingress-nginx':{
+   etiqueta:'ingress-nginx (ingresos HTTP)',chart:'ingress-nginx',version:'4.11.3',appVer:'1.10.1',
+   plantillas:['Chart.yaml','values.yaml','templates/deployment.yaml','templates/service.yaml','templates/NOTES.txt'],
+   valores:{replicaCount:1,'image.tag':'v1.10.1','service.type':'LoadBalancer'},
+   recursos:v=>[
+     {clave:'deployment',tipo:'Deployment',nombre:'controller-nginx-ingress',
+      det:v.replicaCount+' réplica(s) · imagen controller:'+v['image.tag']},
+     {clave:'service',tipo:'Service',nombre:'nginx-ingress-lb',
+      det:v['service.type']+' · puertos 80→80 · 443→443'}]},
+ 'dashboard':{
+   etiqueta:'kubernetes-dashboard (panel web)',chart:'kubernetes-dashboard',version:'7.5.0',appVer:'v7.5.0',
+   plantillas:['Chart.yaml','values.yaml','templates/deployment.yaml','templates/service.yaml','templates/secret.yaml'],
+   valores:{replicaCount:1,'image.tag':'v7.5.0','service.type':'ClusterIP'},
+   recursos:v=>[
+     {clave:'deployment',tipo:'Deployment',nombre:'kubernetes-dashboard',
+      det:v.replicaCount+' réplica(s) · imagen:'+v['image.tag']},
+     {clave:'service',tipo:'Service',nombre:'kubernetes-dashboard',
+      det:v['service.type']+' · puerto 443→8443'}]}
+};
+let chartKey='ingress-nginx',release=null,historial=[],resCamb=null,nota=null;
+
+function aviso(tipo,html){const a=$('aviso');a.className='aviso '+tipo;a.innerHTML=html;
+  clearTimeout(aviso.t);aviso.t=setTimeout(()=>{a.className='aviso'},6500);}
+function chart(){return CHARTS[chartKey]}
+
+function parseSet(){
+  const txt=$('set').value.trim().replace(/^--set\s+/,'');
+  if(!txt)return null;
+  const m=txt.match(/^([\w.]+)\s*=\s*(\S+)$/);
+  if(!m)throw 'sintaxis de --set incorrecta: usa <b>clave=valor</b> (ej. replicaCount=3)';
+  const [,clave,bruto]=m;
+  if(!(clave in chart().valores))throw 'la clave «'+clave+'» no existe en el values.yaml del chart '+chart().chart+
+    ' (claves válidas: '+Object.keys(chart().valores).join(', ')+')';
+  return {[clave]:isNaN(+bruto)?bruto:+bruto};
+}
+function valoresDefault(){return {...chart().valores}}
+
+/* ---- acciones ---- */
+function install(){
+  try{
+    if(release&&release.estado!=='uninstalled')
+      return aviso('err','<b>Error: INSTALLATION FAILED</b> — cannot re-use a name that is still in use. Desinstálala antes o cambia el nombre.');
+    const set=parseSet()||{};
+    const valores={...valoresDefault(),...set};
+    release={rev:1,valores,estado:'deployed',nombre:'aula-'+chart().chart};
+    historial=[{rev:1,estado:'deployed',valores:{...valores}}];
+    resCamb=null;nota=set&&Object.keys(set).length?('instalada con --set '+Object.entries(set).map(([k,v])=>k+'='+v).join(' ')):null;
+    aviso('ok','<b>helm install</b> — plantillas renderizadas con los values y recursos creados en el clúster: <b>release v1</b>.');
+  }catch(e){aviso('err','<b>Error:</b> '+e);}
+  render();
+}
+function upgrade(){
+  try{
+    if(!release||release.estado!=='deployed')return aviso('err','<b>Error:</b> no hay ninguna release desplegada que actualizar (helm upgrade necesita una release).');
+    const set=parseSet();
+    if(!set)return aviso('err','<b>helm upgrade sin cambios:</b> indica <code>--set clave=valor</code> en la caja de texto (ej. replicaCount=3).');
+    const antes={...release.valores},despues={...release.valores,...set};
+    const diffs=Object.keys(set).filter(k=>String(antes[k])!==String(despues[k]));
+    if(!diffs.length)return aviso('err','<b>helm upgrade sin cambios:</b> '+Object.entries(set).map(([k,v])=>k+' ya era '+v).join(', ')+'.');
+    historial.forEach(h=>{if(h.estado==='deployed')h.estado='superseded';});
+    release={rev:release.rev+1,valores:despues,estado:'deployed',nombre:release.nombre};
+    historial.push({rev:release.rev,estado:'deployed',valores:{...despues}});
+    resCamb=diffs;
+    nota=diffs.map(k=>k+': '+antes[k]+' → '+despues[k]).join(' · ');
+    aviso('ok','<b>helm upgrade</b> — nueva revisión <b>v'+release.rev+'</b>. Solo cambian los recursos afectados por '+
+      diffs.map(k=>'<code>'+k+'</code>').join(', ')+'; Helm aplica el diff, no recrea todo.');
+  }catch(e){aviso('err','<b>Error:</b> '+e);}
+  render();
+}
+function rollback(){
+  try{
+    if(!release||release.estado!=='deployed')return aviso('err','<b>Error:</b> no hay release desplegada que revertir.');
+    const previa=historial.filter(h=>h.rev<release.rev).sort((a,b)=>b.rev-a.rev)[0];
+    if(!previa)return aviso('err','<b>Error:</b> no hay revisión anterior a la que volver.');
+    historial.forEach(h=>{if(h.estado==='deployed')h.estado='superseded';});
+    release={rev:release.rev+1,valores:{...previa.valores},estado:'deployed',nombre:release.nombre};
+    historial.push({rev:release.rev,estado:'deployed',valores:{...previa.valores}});
+    const antes=chart().valores;
+    resCamb=Object.keys(release.valores).filter(k=>String(antes[k])!==String(release.valores[k]));
+    nota='rollback: la revisión v'+release.rev+' aplica la configuración de la v'+previa.rev+' (helm no borra revisiones: crea una nueva)';
+    aviso('ok','<b>helm rollback</b> — ¡ojo!: <b>no</b> vuelve a la v'+previa.rev+', crea la revisión nueva <b>v'+release.rev+'</b> con su configuración.');
+  }catch(e){aviso('err','<b>Error:</b> '+e);}
+  render();
+}
+function uninstall(){
+  if(!release||release.estado!=='deployed')return aviso('err','<b>Error:</b> no hay ninguna release instalada con ese nombre.');
+  historial.forEach(h=>{if(h.estado==='deployed')h.estado='uninstalled';});
+  release.estado='uninstalled';resCamb=null;nota=null;
+  aviso('ok','<b>helm uninstall</b> — recursos eliminados del clúster. El historial de revisiones desaparece con la release.');
+  render();
+  const caja=$('zona-release').firstChild;
+  if(caja)caja.classList.add('fuera');
+  setTimeout(()=>{release=null;historial=[];render();},900);
+}
+function reiniciar(){
+  release=null;historial=[];resCamb=null;nota=null;$('set').value='';
+  $('aviso').className='aviso';render();
+  aviso('ok','Escenario reiniciado: elige un chart y ejecuta <b>helm install</b>.');
+}
+
+/* ---- dibujo ---- */
+function renderChart(){
+  const lista=chart().plantillas;
+  $('arbol').innerHTML='<b>'+chartKey+'/</b><br>'+lista.map((f,i)=>
+    (i===lista.length-1?'└── ':'├── ')+f).join('<br>');
+  const v=release?release.valores:valoresDefault();
+  const def=valoresDefault();
+  $('valores').innerHTML=Object.keys(chart().valores).map(k=>
+    '<tr><td>'+k+'</td><td class="'+(String(v[k])!==String(def[k])?'set':'')+'">'+v[k]+'</td></tr>').join('');
+}
+function renderRelease(){
+  const z=$('zona-release');
+  if(!release){z.innerHTML='<div class="vacio">Sin releases en el clúster. Pulsa <b>helm install</b> para desplegar el chart.</div>';}
+  else{
+    const antes=valoresDefault();
+    const recs=chart().recursos(release.valores);
+    z.innerHTML='<div class="release"><div class="rel-cab"><h4>📦 '+release.nombre+'</h4>'+
+      '<span class="rev">rev '+release.rev+'</span>'+
+      '<span class="estado-r st-'+release.estado+'">'+release.estado+'</span>'+
+      '<span style="color:var(--muted);font-size:.76rem">chart '+chart().chart+'-'+chart().version+' · app '+chart().appVer+'</span></div>'+
+      (nota?'<div class="diff">'+nota+'</div>':'')+
+      '<div class="recursos">'+recs.map((r,i)=>
+        '<div class="rec'+(release.estado==='deployed'&&resCamb&&resCamb.includes(r.clave)?' camb':'')+'" style="animation-delay:'+(i*0.12)+'s">'+
+        '<span class="tipo">'+r.tipo+'</span><div class="n">'+r.nombre+'</div><div class="d">'+r.det+'</div></div>').join('')+
+      '</div></div>';
+  }
+  renderHist();
+}
+function render(){renderChart();renderRelease();}
+
+/* --- tabla historial (se genera aparte para no acoplarla a la release) --- */
+function renderHist(){
+  const z=$('zona-hist');
+  if(!historial.length){z.innerHTML='';return;}
+  z.innerHTML='<h3>📜 helm history</h3><table class="h">'+
+    '<tr><th>rev</th><th>actualizado</th><th>estado</th><th>chart</th></tr>'+
+    historial.map(h=>'<tr class="'+(h.estado==='deployed'?'actual':'')+'"><td class="rev-c">'+h.rev+'</td>'+
+      '<td>'+new Date().toLocaleTimeString()+'</td><td><span class="estado-r st-'+h.estado+'">'+h.estado+'</span></td>'+
+      '<td>'+chart().chart+'-'+chart().version+'</td></tr>').reverse().join('')+'</table>';
+}
+
+$('b-install').onclick=install;$('b-upgrade').onclick=upgrade;
+$('b-rollback').onclick=rollback;$('b-uninstall').onclick=uninstall;$('b-reset').onclick=reiniciar;
+const selChart=$('chart');
+Object.keys(CHARTS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=CHARTS[k].etiqueta;selChart.appendChild(o);});
+selChart.onchange=e=>{chartKey=e.target.value;release=null;historial=[];resCamb=null;nota=null;
+  $('set').value='';render();renderHist();
+  aviso('ok','Chart cargado: <b>'+chartKey+'</b>. Los values por defecto cambian; haz <b>helm install</b>.');};
+render();renderHist();
+</script>
+</body>
+</html>

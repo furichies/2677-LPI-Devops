@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth2 / OIDC en movimiento — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--violet:#a78bfa;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1450px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.75rem;font-weight:600;transition:.18s}
+.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}.btn.green{background:#143d2b;color:#c9f3df;border-color:#2c7a55}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.chk{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted)}.chk input{accent-color:var(--gold)}
+select{background:#15181b;border:1px solid var(--line);border-radius:7px;color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:.72rem;padding:5px 7px}
+.actores{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.actor{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent,var(--blue));border-radius:14px;padding:13px;min-height:132px;transition:.2s;position:relative}
+.actor.on{border-color:var(--gold);box-shadow:0 0 0 3px #ffc10e33;transform:translateY(-2px)}
+.actor h2{font-size:.84rem;display:flex;align-items:center;gap:7px}.actor .ico{font-size:1.25rem}
+.actor p{font-size:.7rem;color:var(--muted);line-height:1.45;margin-top:5px}
+.actor .tag{position:absolute;top:-9px;right:9px;font-size:.56rem;background:var(--accent,var(--blue));color:#15181a;border-radius:999px;padding:1px 7px;font-weight:700}
+.flujo{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+.pasos{list-style:none;display:flex;flex-direction:column;gap:3px;counter-reset:p}
+.paso{display:flex;gap:8px;align-items:flex-start;font-size:.74rem;color:var(--muted);padding:4px 0;border-bottom:1px dashed #33373c;line-height:1.35}
+.paso .n{width:18px;height:18px;border-radius:50%;background:#20242a;border:1px solid var(--line);font-size:.62rem;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.paso.done{color:var(--text)}.paso.done .n{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+.paso.now{color:var(--gold)}.paso.now .n{background:var(--gold);color:#1d2023;border-color:var(--gold)}
+.log{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:190px;overflow:auto}
+.log li{font-size:.71rem;color:var(--muted);border-bottom:1px dashed #33373c;padding:3px 0;line-height:1.4}
+.log li b{color:var(--text)}.log li .dir{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.64rem;margin-right:5px}
+.tokens{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.token{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#15181b;font-family:ui-monospace,Consolas,monospace;font-size:.66rem;color:#c9ccd1;word-break:break-all}
+.token b{display:block;color:var(--gold);font-size:.6rem;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.claims{font-family:ui-monospace,Consolas,monospace;font-size:.68rem;color:#c9ccd1;background:#15181b;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px;white-space:pre-wrap}
+.acciones{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.74rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+.aviso{font-size:.68rem;color:var(--amber,#e0a44a);margin-top:6px;line-height:1.4}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:950px){.actores{grid-template-columns:1fr 1fr}.flujo{grid-template-columns:1fr}}
+@media(max-width:560px){.actores{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">704.1</span><h1>OAuth2 / OIDC en movimiento <small>usuario · cliente · authorization server · resource server — códigos, tokens y scopes</small></h1></header>
+<main>
+  <p class="teoria">
+    OAuth2 delega <b>autorización</b>: el cliente obtiene un <b>access token</b> para llamar a una API.
+    OIDC añade <b>identidad</b> con un <b>id_token</b>. Recorre el flujo y observa quién habla con quién.
+  </p>
+
+  <div class="barra">
+    <button class="btn gold" id="next">Siguiente paso</button>
+    <button class="btn blue" id="auto">Auto</button>
+    <button class="btn red" id="reset">Reiniciar</button>
+    <label class="chk"><input type="checkbox" id="pkce" checked> PKCE</label>
+    <label class="chk"><input type="checkbox" id="oidc" checked> OIDC (id_token)</label>
+    <label class="chk"><input type="checkbox" id="state" checked> state</label>
+    <label class="chk">Scope <select id="scope"><option value="openid read">openid read</option><option value="openid read write">openid read write</option><option value="openid">openid</option></select></label>
+  </div>
+
+  <section class="actores">
+    <article class="actor" data-actor="user" style="--accent:var(--blue)"><span class="tag">usuario</span><h2><span class="ico">🧑</span> Navegador</h2><p>Inicia sesión y da consentimiento. No comparte su contraseña con el cliente.</p></article>
+    <article class="actor" data-actor="client" style="--accent:var(--gold)"><span class="tag">cliente</span><h2><span class="ico">📱</span> App</h2><p>Quiere acceder a la API en nombre del usuario. Recibe y guarda los tokens.</p></article>
+    <article class="actor" data-actor="as" style="--accent:var(--violet)"><span class="tag">IdP</span><h2><span class="ico">🔐</span> Authorization Server</h2><p>Autentica al usuario, pide consentimiento y emite código y tokens.</p></article>
+    <article class="actor" data-actor="api" style="--accent:var(--ok)"><span class="tag">API</span><h2><span class="ico">🗄️</span> Resource Server</h2><p>Valida el access token y sus scopes antes de devolver datos.</p></article>
+  </section>
+
+  <div class="flujo">
+    <section class="panel">
+      <h3>Flujo <span class="tag" id="modo">authorization code + PKCE</span></h3>
+      <ol class="pasos" id="pasos"></ol>
+      <div class="acciones">
+        <button class="btn green" id="post" disabled>POST /pedidos</button>
+        <button class="btn" id="expire" disabled>Expirar access token</button>
+        <button class="btn blue" id="refresh" disabled>Refresh token</button>
+      </div>
+      <div class="aviso" id="aviso"></div>
+    </section>
+
+    <section class="panel">
+      <h3>Mensajes <span class="tag">quién habla con quién</span></h3>
+      <ul class="log" id="log"><li>Pulsa «Siguiente paso» para empezar.</li></ul>
+      <h3 style="margin-top:10px">Tokens</h3>
+      <div class="tokens" id="tokens"><div class="token">Todavía no hay tokens.</div></div>
+      <div class="claims" id="claims" style="display:none"></div>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+let S,timer=null;
+const PASOS=[
+  'El cliente redirige al navegador al /authorize del IdP',
+  'El usuario se autentica y da consentimiento en el IdP',
+  'El IdP redirige al cliente con un code (y state)',
+  'El cliente canjea el code en /token (con code_verifier si PKCE)',
+  'El IdP devuelve access_token, id_token y refresh_token',
+  'El cliente llama a la API con Authorization: Bearer',
+  'La API valida el token y responde con los datos'
+];
+function inicial(){
+  stopAuto(); S={step:0,logs:[],tokens:null,expired:false,flags:{flow:false,forbidden:false,refreshed:false}};
+  $('#pkce').checked=true; $('#oidc').checked=true; $('#state').checked=true; $('#scope').value='openid read';
+  $('#post').disabled=true; $('#expire').disabled=true; $('#refresh').disabled=true;
+  render();
+}
+function stopAuto(){if(timer){clearInterval(timer);timer=null;}const b=$('#auto');if(b)b.textContent='Auto';}
+function log(dir,txt){S.logs.unshift({dir,txt});S.logs=S.logs.slice(0,10);}
+function render(){
+  $('#pasos').innerHTML=PASOS.map((p,i)=>{
+    const done = i+1 < S.step || S.step>=7;
+    const now = i+1===S.step && S.step<7;
+    return `<li class="paso ${done?'done':now?'now':''}"><span class="n">${done?'✓':i+1}</span><span>${p}</span></li>`;
+  }).join('');
+  $('#log').innerHTML=S.logs.length?S.logs.map(l=>`<li><span class="dir">${l.dir}</span>${l.txt}</li>`).join(''):'<li>Pulsa «Siguiente paso» para empezar.</li>';
+  $('#modo').textContent = `authorization code${$('#pkce').checked?' + PKCE':''}${$('#oidc').checked?' + OIDC':''}`;
+  $('#tokens').innerHTML=S.tokens?`
+    <div class="token"><b>access_token</b>${S.tokens.access}</div>
+    ${S.tokens.id?`<div class="token"><b>id_token</b>${S.tokens.id}</div>`:''}
+    <div class="token"><b>refresh_token</b>${S.tokens.refresh}</div>`:'<div class="token">Todavía no hay tokens.</div>';
+  if(S.tokens&&S.tokens.id&&$('#oidc').checked){
+    $('#claims').style.display='block';
+    $('#claims').textContent=JSON.stringify({iss:'https://idp.aula',sub:'user-123',aud:'app-aula',exp:'+1h',nonce:'n-0S6_WzA2Mj'},null,2);
+  }else $('#claims').style.display='none';
+  $('#post').disabled=!S.tokens||S.step<7; $('#expire').disabled=!S.tokens; $('#refresh').disabled=!S.tokens;
+  $('#aviso').textContent = !$('#pkce').checked ? 'Sin PKCE, un código interceptado puede canjearse: activa PKCE.' : !$('#state').checked ? 'Sin state no puedes detectar un CSRF en la redirección.' : '';
+  renderRetos();
+}
+function next(){
+  if(S.step>=7){log('fin','Flujo ya completado');render();return;}
+  S.step++;
+  const pkce=$('#pkce').checked, oidc=$('#oidc').checked, st=$('#state').checked;
+  if(S.step===1) log('C→AS',`GET /authorize?client_id=app&redirect_uri=https://app/cb&scope=${encodeURIComponent($('#scope').value)}&state=xyz${pkce?'&code_challenge=abc123&code_challenge_method=S256':''}`);
+  if(S.step===2) log('USER→AS','usuario/contraseña + consentimiento (el cliente no ve la contraseña)');
+  if(S.step===3) log('AS→C',`302 /cb?code=CODE-9f2&state=${st?'xyz':'ausente'}`);
+  if(S.step===4) log('C→AS',`POST /token code=CODE-9f2${pkce?'&code_verifier=verifier-abc':' (sin PKCE)'}`);
+  if(S.step===5){
+    S.tokens={access:'at_'+Math.random().toString(16).slice(2,10),refresh:'rt_'+Math.random().toString(16).slice(2,8),id:oidc?'eyJhbGciOiJSUzI1NiJ9.'+btoa(JSON.stringify({sub:'user-123',aud:'app-aula'})):null};
+    log('AS→C','200 {access_token, '+(oidc?'id_token, ':'')+'refresh_token}');
+  }
+  if(S.step===6) log('C→API','GET /perfil Authorization: Bearer at_…');
+  if(S.step===7){log('API→C','200 {usuario: user-123, scope: '+$('#scope').value+'}');S.flags.flow=true;}
+  render();
+}
+function api(method){
+  if(!S.tokens) return;
+  if(S.expired){log(method+'→API','401 invalid_token (access token caducado)');render();return;}
+  const scope=$('#scope').value;
+  if(method==='POST'&&!scope.includes('write')){log('C→API','POST /pedidos');log('API→C','403 insufficient_scope: falta write');S.flags.forbidden=true;render();return;}
+  log('C→API',`${method} /${method==='POST'?'pedidos':'perfil'} Authorization: Bearer at_…`);
+  log('API→C',`${method==='POST'?'201 creado':'200 datos'} (scope ${scope})`);
+  render();
+}
+function renderRetos(){
+  const r=[['Completa el flujo con PKCE y OIDC.',S.flags.flow],['Obtén un 403 llamando a POST con scope de solo lectura.',S.flags.forbidden],['Expira el access token y refresca con el refresh token.',S.flags.refreshed]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+$('#next').addEventListener('click',next);
+$('#auto').addEventListener('click',()=>{if(timer){stopAuto();return;}if(S.step>=7)return;$('#auto').textContent='Pausa';timer=setInterval(()=>{next();if(S.step>=7)stopAuto();},900);});
+$('#reset').addEventListener('click',inicial);
+$('#pkce').addEventListener('change',render);$('#oidc').addEventListener('change',render);$('#state').addEventListener('change',render);$('#scope').addEventListener('change',render);
+$('#post').addEventListener('click',()=>api('POST'));
+$('#expire').addEventListener('click',()=>{S.expired=true;log('C','access token marcado como caducado');render();});
+$('#refresh').addEventListener('click',()=>{S.expired=false;S.tokens.access='at_'+Math.random().toString(16).slice(2,10);log('C→AS','POST /token grant_type=refresh_token');log('AS→C','200 nuevo access_token');S.flags.refreshed=true;render();});
+inicial();
+</script>
+</body>
+</html>

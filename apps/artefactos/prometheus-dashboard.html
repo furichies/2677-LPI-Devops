@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prometheus y Alertmanager — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);background:#1d202380;backdrop-filter:blur(4px)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem;letter-spacing:.4px}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:22px 26px;max-width:1240px;margin:0 auto;width:100%}
+h2{font-size:1rem;color:var(--gold);letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
+h2 span{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400;font-size:.85rem}
+section{margin-bottom:22px}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 16px;font-size:.9rem;color:var(--muted)}
+.teoria b{color:var(--text)}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;transition:.2s;font-size:.88rem;font-family:inherit}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+/* targets */
+.targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.target{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:.25s;display:flex;flex-direction:column;gap:6px}
+.target:hover{transform:translateY(-3px);border-color:var(--gold)}
+.target .tt{display:flex;justify-content:space-between;align-items:center}
+.target b{font-size:1rem}
+.dot{width:11px;height:11px;border-radius:50%}
+.dot.up{background:var(--ok);box-shadow:0 0 8px #3fbf7f88}
+.dot.down{background:var(--red);box-shadow:0 0 8px #bb202688;animation:pulso 1s infinite}
+.target small{color:var(--muted)}
+.st{font-weight:800;font-size:.85rem}
+.st.up{color:var(--ok)}.st.down{color:#ff8a8f}
+@keyframes pulso{50%{opacity:.45}}
+/* charts */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.chart h3{font-size:.9rem}
+.chart h3 small{color:var(--muted);font-weight:400;font-size:.72rem;margin-left:6px}
+.chart svg{width:100%;height:90px;display:block;background:#141619;border-radius:8px;border:1px solid var(--line)}
+.chart svg line{stroke:#ffffff10;stroke-width:1;vector-effect:non-scaling-stroke}
+polyline{transition:opacity .3s,stroke-width .3s}
+polyline.hl{stroke-width:3.5;filter:drop-shadow(0 0 3px #ffc10e66)}
+polyline.dim{opacity:.15}
+polyline.down{opacity:.25;stroke-dasharray:4 4}
+.leyenda{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:.7rem;color:var(--muted)}
+.ley{display:flex;align-items:center;gap:5px;font-family:ui-monospace,Consolas,monospace}
+.ley i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.ley.hl{color:var(--text)}.ley.dim{opacity:.35}
+/* promql */
+.promql{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-family:ui-monospace,Consolas,monospace;font-size:.85rem;width:100%;cursor:pointer}
+.q-cab{display:flex;align-items:center;gap:10px;margin:12px 0 8px;flex-wrap:wrap}
+.q-cab code{background:#141619;border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--gold);font-size:.85rem}
+.tipo{background:#0089ca22;color:var(--blue);border-radius:999px;padding:4px 10px;font-size:.72rem;font-weight:700}
+.q-out{background:#141619;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:.8rem;color:var(--ok);white-space:pre-wrap;min-height:20px}
+.q-exp{color:var(--muted);font-size:.8rem;margin-top:8px}
+/* alertmanager */
+.alertas{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+.a-banner{display:flex;align-items:center;gap:12px;border-radius:12px;border:1px solid var(--line);background:#20242a;padding:12px 16px;flex:1;min-width:320px;flex-wrap:wrap;font-size:.85rem}
+.a-banner code{background:#141619;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.78rem;color:var(--gold)}
+.estado{font-weight:800;padding:4px 12px;border-radius:999px;font-size:.78rem}
+.estado.ok{background:#3fbf7f22;color:var(--ok)}
+.estado.pend{background:#ffc10e22;color:var(--gold);animation:pulso 1s infinite}
+.estado.firing{background:#bb202622;color:#ff8a8f;animation:pulso .7s infinite}
+.estado.sil{background:#9aa0a622;color:var(--muted)}
+.final{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.msg{color:var(--gold);font-size:.85rem;min-height:1.2em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">704.2</span>
+  <h1>Prometheus y Alertmanager simulados <small>targets, métricas en vivo, PromQL y alertas · LPI DevOps 701-200</small></h1>
+</header>
+<main>
+
+<section class="teoria">Prometheus <b>raspa</b> los targets cada pocos segundos y evalúa consultas <b>PromQL</b> sobre esas series. Las reglas de alerta envían a <b>Alertmanager</b>: PENDING → FIRING → notificación.</section>
+
+<section>
+  <h2>Targets <span>— pulsa un target para tumbarlo o levantarlo</span></h2>
+  <div class="targets" id="targets"></div>
+</section>
+
+<section>
+  <h2>Métricas en vivo <span>— raspado cada 0,9 s · ventana de 42 puntos</span></h2>
+  <div class="charts" id="charts"></div>
+</section>
+
+<section>
+  <h2>Consola PromQL <span>— elige una consulta y mira qué series devuelve</span></h2>
+  <div class="promql">
+    <select id="sel-q">
+      <option value="0">up</option>
+      <option value="1">rate(http_requests_total[5m])</option>
+      <option value="2">sum by (instance) (rate(http_requests_total[2m]))</option>
+      <option value="3">histogram_quantile(0.95, rate(latency_bucket[5m]))</option>
+      <option value="4">cpu_usage</option>
+    </select>
+    <div id="q-res"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Alertmanager <span>— regla: cpu_usage &gt; 80</span></h2>
+  <div class="alertas">
+    <div class="a-banner" id="a-banner"></div>
+    <button class="sec" id="btn-silenciar">🔕 Silenciar 12 s</button>
+  </div>
+</section>
+
+<section class="final">
+  <button class="sec" id="btn-reset">↺ Reiniciar todo</button>
+  <span class="msg" id="msg"></span>
+</section>
+
+</main>
+<footer>Artefacto didáctico de aula · apoyo al instructor · no oficial LPI · 704.2 Monitorización de operaciones</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const TARGETS=[
+ {id:'web',etq:'web',det:'app HTTP · :5000',up:true,ultimo:0},
+ {id:'db',etq:'db',det:'postgres exporter · :9187',up:true,ultimo:0},
+ {id:'nodo',etq:'node-exporter',det:'métricas del SO · :9100',up:true,ultimo:0}
+];
+const SERIES=[
+ {id:'req-web',target:'web',chart:'req',etq:'{instance="web"}',color:'var(--gold)',base:1.6,val:12480,pts:[],kind:'counter'},
+ {id:'req-db',target:'db',chart:'req',etq:'{instance="db"}',color:'var(--blue)',base:0.9,val:8210,pts:[],kind:'counter'},
+ {id:'cpu',target:'nodo',chart:'cpu',etq:'cpu_usage',color:'var(--ok)',val:34,pts:[],kind:'gauge'},
+ {id:'lat-01',target:'web',chart:'lat',etq:'le="0.1"',color:'#6ec6ff',f:0.62,val:0,pts:[],kind:'hist'},
+ {id:'lat-05',target:'web',chart:'lat',etq:'le="0.5"',color:'var(--blue)',f:0.87,val:0,pts:[],kind:'hist'},
+ {id:'lat-10',target:'web',chart:'lat',etq:'le="1.0"',color:'var(--gold)',f:0.955,val:0,pts:[],kind:'hist'},
+ {id:'lat-inf',target:'web',chart:'lat',etq:'le="+Inf"',color:'#9aa0a6',f:1,val:0,pts:[],kind:'hist'}
+];
+const CHARTS=[
+ {id:'req',titulo:'http_requests_total',sub:'counter · crece siempre'},
+ {id:'cpu',titulo:'cpu_usage',sub:'gauge · oscila'},
+ {id:'lat',titulo:'latency_bucket',sub:'histograma · buckets acumulativos'}
+];
+let T=0,timer=null,alerta={estado:'ok',pend:0,silHasta:0},toastT=null;
+const fmt=v=>typeof v==='number'?v.toLocaleString('es-ES',{maximumFractionDigits:2}):v;
+function toast(t){$('msg').textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>$('msg').textContent='',4500);}
+
+function p95(){
+ const v=id=>SERIES.find(s=>s.id===id).val||0;
+ const rank=0.95*v('lat-inf');
+ const le=[[0.1,v('lat-01')],[0.5,v('lat-05')],[1,v('lat-10')],[Infinity,v('lat-inf')]];
+ let prevLe=0,prevCum=0;
+ for(const [lim,cum] of le){
+  if(rank<=cum){
+   const frac=(rank-prevCum)/Math.max(1e-9,cum-prevCum);
+   return prevLe+frac*(lim-prevLe);
+  }
+  prevLe=lim;prevCum=cum;
+ }
+ return 1;
+}
+const QUERIES=[
+ {q:'up',tipo:'vector instantáneo',exp:'Un dato por serie en «este instante»: el último valor raspado de cada target. 1 = UP, 0 = DOWN.',
+  filas:()=>TARGETS.map(t=>({n:`up{instance="${t.etq}"}`,v:t.up?1:0}))},
+ {q:'rate(http_requests_total[5m])',tipo:'instantáneo · calculado sobre un rango',charts:['req'],match:s=>s.chart==='req',
+  exp:'rate() toma la ventana [5m] y devuelve la pendiente por segundo del counter. Sigue siendo un vector instantáneo: un dato por serie.',
+  filas:()=>SERIES.filter(s=>s.chart==='req').map(s=>{const t=TARGETS.find(x=>x.id===s.target);return{n:`{instance="${t.etq}"}`,v:t.up?s.base/0.9:'sin datos',suf:t.up?' req/s':''};})},
+ {q:'sum by (instance) (rate(http_requests_total[2m]))',tipo:'instantáneo · agregación',charts:['req'],match:s=>s.chart==='req',
+  exp:'sum by (instance) agrupa las series y las suma por etiqueta: todas las series de un mismo instance colapsan en una sola.',
+  filas:()=>SERIES.filter(s=>s.chart==='req').map(s=>{const t=TARGETS.find(x=>x.id===s.target);return{n:`{instance="${t.etq}"}`,v:t.up?s.base/0.9:'sin datos',suf:t.up?' req/s':''};})},
+ {q:'histogram_quantile(0.95, rate(latency_bucket[5m]))',tipo:'instantáneo · sobre un histograma',charts:['lat'],match:s=>s.chart==='lat',
+  exp:'Interpola entre los buckets acumulativos del histograma y estima el p95: el 95 % de las peticiones tarda menos que ese valor.',
+  filas:()=>[{n:'p95',v:p95(),suf:' s'}]},
+ {q:'cpu_usage',tipo:'vector instantáneo',charts:['cpu'],match:s=>s.chart==='cpu',
+  exp:'Consulta directa del gauge: el último valor raspado del nodo. Es exactamente lo que vigila la regla de alerta.',
+  filas:()=>[{n:'cpu_usage{instance="node-exporter"}',v:SERIES.find(s=>s.id==='cpu').val,suf:' %'}]}
+];
+
+function construyeTargets(){
+ $('targets').innerHTML=TARGETS.map(t=>`<div class="target" data-id="${t.id}">
+  <div class="tt"><b>${t.etq}</b><span class="dot up"></span></div>
+  <small>${t.det}</small><div class="st up">UP</div><small class="scrap">último scrape: ahora</small>
+ </div>`).join('');
+ document.querySelectorAll('.target').forEach(el=>{
+  el.addEventListener('click',()=>{
+   const t=TARGETS.find(x=>x.id===el.dataset.id);t.up=!t.up;
+   toast(t.up?`✔ ${t.etq} de vuelta: sus series vuelven a rasparse`:`⬇ ${t.etq} DOWN: sus series dejan de llegar`);
+   pintaTargets();pintaGraficas();
+  });
+ });
+}
+function pintaTargets(){
+ document.querySelectorAll('.target').forEach(el=>{
+  const t=TARGETS.find(x=>x.id===el.dataset.id);
+  el.querySelector('.dot').className='dot '+(t.up?'up':'down');
+  const st=el.querySelector('.st');st.textContent=t.up?'UP':'DOWN';st.className='st '+(t.up?'up':'down');
+  el.querySelector('.scrap').textContent=t.up?`último scrape: hace ${((T-t.ultimo)*0.9).toFixed(0)} s`:'sin respuesta';
+ });
+}
+function claseSerie(s){
+ let cl='';
+ const t=TARGETS.find(x=>x.id===s.target);
+ if(!t.up)cl='down';
+ const q=QUERIES[$('sel-q').value];
+ if(q&&q.match)cl+=q.match(s)?' hl':' dim';
+ return cl.trim();
+}
+function polyline(s){
+ if(s.pts.length<2)return '';
+ const min=Math.min(...s.pts),max=Math.max(...s.pts),r=max-min||1;
+ const pts=s.pts.map((v,i)=>`${(i/(s.pts.length-1)*320).toFixed(1)},${(82-((v-min)/r)*72).toFixed(1)}`).join(' ');
+ return `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2" vector-effect="non-scaling-stroke" class="${claseSerie(s)}"/>`;
+}
+function pintaGraficas(){
+ $('charts').innerHTML=CHARTS.map(c=>{
+  const svs=SERIES.filter(s=>s.chart===c.id);
+  const lineas=svs.map(polyline).join('');
+  const leyenda=svs.map(s=>`<span class="ley ${claseSerie(s)}"><i style="background:${s.color}"></i>${s.etq}</span>`).join('');
+  return `<div class="chart"><h3>${c.titulo}<small>${c.sub}</small></h3>
+   <svg viewBox="0 0 320 90" preserveAspectRatio="none">
+    <line x1="0" y1="22" x2="320" y2="22" vector-effect="non-scaling-stroke"/>
+    <line x1="0" y1="45" x2="320" y2="45" vector-effect="non-scaling-stroke"/>
+    <line x1="0" y1="68" x2="320" y2="68" vector-effect="non-scaling-stroke"/>
+    ${lineas}
+   </svg><div class="leyenda">${leyenda}</div></div>`;
+ }).join('');
+}
+function aplicaQuery(){
+ const q=QUERIES[$('sel-q').value];
+ $('q-res').innerHTML=`<div class="q-cab"><code>${q.q}</code><span class="tipo">${q.tipo}</span></div>
+  <pre class="q-out">${q.filas().map(f=>`${f.n}  →  ${fmt(f.v)}${f.suf||''}`).join('\n')}</pre>
+  <div class="q-exp">${q.exp}</div>`;
+ pintaGraficas();
+}
+function evaluaAlerta(){
+ const nodo=TARGETS.find(t=>t.id==='nodo');
+ const cpu=SERIES.find(s=>s.id==='cpu').val;
+ const sil=Date.now()<alerta.silHasta;
+ if(nodo.up&&!sil){
+  if(cpu>80){
+   if(alerta.estado==='ok'){alerta.estado='pend';alerta.pend=2;}
+   else if(alerta.estado==='pend'){alerta.pend--;if(alerta.pend<=0){alerta.estado='firing';toast('🔥 FIRING: cpu_usage > 80 · Alertmanager envía la notificación');}}
+  }else{
+   if(alerta.estado==='firing')toast('✔ Alerta resuelta: la CPU ha vuelto a niveles normales');
+   alerta.estado='ok';alerta.pend=0;
+  }
+ }
+ pintaAlerta();
+}
+function pintaAlerta(){
+ const cpu=SERIES.find(s=>s.id==='cpu').val;
+ const nodo=TARGETS.find(t=>t.id==='nodo');
+ const sil=Date.now()<alerta.silHasta;
+ const mapa={ok:['ok','OK'],pend:['pend','PENDING'],firing:['firing','FIRING']};
+ const [cls,txt]=mapa[alerta.estado];
+ let desc;
+ if(sil)desc='🔕 Silenciada 12 s: Alertmanager no notifica, pero la regla sigue evaluándose.';
+ else if(!nodo.up)desc='El target node-exporter está DOWN: sin datos nuevos, la regla no puede evaluar.';
+ else if(alerta.estado==='firing')desc=`🔥 cpu_usage = ${fmt(cpu)} % &gt; 80 — notificación enviada a los canales.`;
+ else if(alerta.estado==='pend')desc=`⏳ cpu_usage = ${fmt(cpu)} % &gt; 80 — esperando confirmación en la próxima evaluación…`;
+ else desc=`Todo en orden: cpu_usage = ${fmt(cpu)} % (umbral 80 %).`;
+ $('a-banner').innerHTML=`<span class="estado ${sil?'sil':cls}">${sil?'SILENCED':txt}</span><code>cpu_usage{instance="node-exporter"} &gt; 80</code><span>${desc}</span>`;
+ $('btn-silenciar').disabled=sil;
+}
+function tick(){
+ T++;
+ const baseLat=46*(0.7+Math.random()*0.6);
+ TARGETS.forEach(t=>{if(t.up)t.ultimo=T;});
+ SERIES.forEach(s=>{
+  const t=TARGETS.find(x=>x.id===s.target);
+  if(!t.up)return; // target DOWN → sus series dejan de llegar
+  if(s.kind==='counter')s.val+=s.base*(0.6+Math.random()*0.8);
+  else if(s.kind==='gauge'){
+   if(Math.random()<0.09)s.val=82+Math.random()*15;
+   else s.val=Math.max(12,Math.min(96,s.val+(Math.random()-0.5)*11));
+  }else if(s.kind==='hist')s.val=baseLat*s.f;
+  s.pts.push(s.val);if(s.pts.length>42)s.pts.shift();
+ });
+ pintaTargets();pintaGraficas();evaluaAlerta();
+}
+function init(){
+ clearInterval(timer);T=0;
+ TARGETS.forEach(t=>{t.up=true;t.ultimo=0;});
+ SERIES.forEach(s=>{s.pts=[];s.val=s.kind==='counter'?(s.id==='req-web'?12480:8210):(s.kind==='gauge'?34:0);});
+ alerta={estado:'ok',pend:0,silHasta:0};
+ $('sel-q').value='0';$('msg').textContent='';
+ construyeTargets();aplicaQuery();pintaAlerta();
+ timer=setInterval(tick,900);tick();
+}
+$('sel-q').addEventListener('change',aplicaQuery);
+$('btn-silenciar').addEventListener('click',()=>{
+ alerta.silHasta=Date.now()+12000;
+ toast('🔕 Alerta silenciada durante 12 s: el estado sigue, la notificación no');
+ pintaAlerta();
+});
+$('btn-reset').addEventListener('click',init);
+init();
+</script>
+</body>
+</html>

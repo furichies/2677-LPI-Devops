@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag vs digest — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--violet:#a78bfa;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1300px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.74rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}.btn.green{background:#143d2b;color:#c9f3df;border-color:#2c7a55}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+select{background:#15181b;border:1px solid var(--line);border-radius:7px;color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:.7rem;padding:4px 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+.tagcard{border:1px solid #7a6320;background:#2a2518;border-radius:10px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:.72rem;line-height:1.5;margin-bottom:8px}
+.tagcard b{color:var(--gold)}.digest{color:var(--blue);word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:.72rem}th,td{text-align:left;padding:5px;border-bottom:1px solid #33373c}th{font-size:.6rem;text-transform:uppercase;color:var(--muted)}
+td code{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.68rem}
+.run{border:1px solid #2c7a55;background:#143d2b;border-radius:10px;padding:10px;font-size:.74rem;line-height:1.5}
+.run b{color:var(--ok)}
+pre.k{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;line-height:1.45;color:#c9ccd1;background:#15181b;border:1px solid var(--line);border-radius:9px;padding:9px;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto;margin-top:8px}
+.log{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:120px;overflow:auto;margin-top:8px}
+.log li{font-size:.71rem;color:var(--muted);border-bottom:1px dashed #33373c;padding:3px 0}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.73rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">702.3</span><h1>Tag vs digest <small>la etiqueta es un puntero móvil; el digest identifica el contenido</small></h1></header>
+<main>
+  <p class="teoria">
+    `api:1.0` puede apuntar hoy a un contenido y mañana a otro. El <b>digest</b> `@sha256:…` no cambia.
+    Publica dos versiones con el mismo tag y compara qué se despliega con tag y con digest.
+  </p>
+
+  <div class="barra">
+    <button class="btn gold" id="reset">Reiniciar</button>
+    <button class="btn blue" id="push1">Push v1 → api:1.0</button>
+    <button class="btn blue" id="push2">Push v2 → api:1.0</button>
+    <button class="btn green" id="deploytag">Desplegar por tag</button>
+    <button class="btn green" id="deploydigest">Desplegar por digest</button>
+    <select id="digest"></select>
+    <button class="btn red" id="rollback">Rollback</button>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h3>Registro <span class="tag">api</span></h3>
+      <div class="tagcard">tag <b>1.0</b> → <span class="digest" id="tagptr">—</span></div>
+      <table id="tabla"><tr><th>versión</th><th>digest</th><th>cuándo</th></tr></table>
+      <h3 style="margin-top:10px">Imágenes</h3>
+      <ul class="log" id="log"></ul>
+    </section>
+    <section class="panel">
+      <h3>Despliegue <span class="tag">qué está corriendo</span></h3>
+      <div class="run" id="run">Sin desplegar.</div>
+      <pre class="k" id="kubectl"></pre>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+let S;
+function inicial(){
+  S={imgs:[],tag:'—',running:null,logs:[],flags:{surprise:false,pin:false,rollback:false}};
+  $('#digest').innerHTML=''; $('#tagptr').textContent='—'; $('#run').textContent='Sin desplegar.';
+  $('#tabla').innerHTML='<tr><th>versión</th><th>digest</th><th>cuándo</th></tr>';
+  render();
+}
+const nuevoDigest=()=>'sha256:'+Math.random().toString(16).slice(2,10)+Math.random().toString(16).slice(2,10);
+function log(t){S.logs.unshift(t);S.logs=S.logs.slice(0,8);}
+function render(){
+  $('#tagptr').textContent=S.tag;
+  $('#tabla').innerHTML='<tr><th>versión</th><th>digest</th><th>cuándo</th></tr>'+
+    S.imgs.map((i,n)=>`<tr><td>v${n+1}</td><td><code>${i.digest}</code></td><td>${i.when}</td></tr>`).join('');
+  $('#digest').innerHTML=S.imgs.map((i,n)=>`<option value="${i.digest}">v${n+1} · ${i.digest.slice(0,18)}…</option>`).join('');
+  if(S.running){
+    $('#run').innerHTML=`Corriendo <b>${S.running.version}</b><br><span class="digest">${S.running.digest}</span><br><span style="color:var(--muted);font-size:.68rem">desplegado por ${S.running.by}</span>`;
+  }else $('#run').textContent='Sin desplegar.';
+  $('#kubectl').textContent=`$ kubectl get deploy api -o jsonpath='{.spec.template.spec.containers[0].image}'
+${S.running?S.running.ref:'-'}
+
+$ kubectl rollout history deploy/api
+REVISION  IMAGE
+${S.running?'1         '+S.running.ref:'-'}`;
+  $('#log').innerHTML=S.logs.length?S.logs.map(x=>`<li>${x}</li>`).join(''):'<li>Sin pushes.</li>';
+  renderRetos();
+}
+function push(){
+  const d=nuevoDigest(); S.imgs.push({digest:d,when:new Date().toLocaleTimeString()}); S.tag=d;
+  log(`docker push api:1.0 → ${d}`);
+  render();
+}
+function deploy(by){
+  if(!S.imgs.length){log('No hay imágenes en el registro');render();return;}
+  let img;
+  if(by==='tag'){
+    if(S.tag==='—'){log('El tag 1.0 no existe');render();return;}
+    img=S.imgs.find(i=>i.digest===S.tag);
+  }else{
+    const d=$('#digest').value; img=S.imgs.find(i=>i.digest===d);
+  }
+  if(!img) return;
+  const n=S.imgs.indexOf(img)+1;
+  S.running={version:'v'+n,digest:img.digest,ref:by==='tag'?'api:1.0':'api@'+img.digest,by};
+  log(`Desplegado ${S.running.ref}`);
+  if(by==='tag'&&n>1) S.flags.surprise=true;
+  if(by==='digest') S.flags.pin=true;
+  render();
+}
+function rollback(){
+  if(!S.running||S.imgs.length<2) return;
+  const n=S.imgs.findIndex(i=>i.digest===S.running.digest);
+  const prev=S.imgs[Math.max(0,n-1)];
+  S.running={version:'v'+(S.imgs.indexOf(prev)+1),digest:prev.digest,ref:'api@'+prev.digest,by:'rollback'};
+  S.flags.rollback=true; log('Rollback a '+S.running.ref); render();
+}
+function renderRetos(){
+  const r=[['Publica v2 con el mismo tag y despliega por tag: ¿qué corre?',S.flags.surprise],['Despliega por digest para fijar el contenido.',S.flags.pin],['Haz rollback a una imagen anterior.',S.flags.rollback]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+$('#push1').addEventListener('click',push);$('#push2').addEventListener('click',push);
+$('#deploytag').addEventListener('click',()=>deploy('tag'));
+$('#deploydigest').addEventListener('click',()=>deploy('digest'));
+$('#rollback').addEventListener('click',rollback);
+$('#reset').addEventListener('click',inicial);
+inicial();
+</script>
+</body>
+</html>

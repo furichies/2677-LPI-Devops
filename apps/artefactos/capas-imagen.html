@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capas de imagen OCI — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;
+  --blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px;max-width:1300px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:16px}
+.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:12px}
+select{background:#20242a;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font-size:.84rem;max-width:380px}
+select:focus{outline:none;border-color:var(--gold)}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 15px;font-weight:700;cursor:pointer;transition:.2s;font-size:.86rem;font-family:inherit}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.cambio{color:var(--muted);font-size:.78rem;margin-left:auto;max-width:420px;text-align:right}
+.cambio b{color:var(--gold)}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;color:var(--gold);margin-bottom:10px}
+.dockerfile{font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:.8rem;line-height:1.4}
+.lin{display:flex;gap:10px;padding:5px 8px;border-radius:8px;border-left:3px solid transparent;transition:.2s}
+.lin .num{color:#565b60;min-width:20px;text-align:right}
+.lin .kw{color:var(--blue);font-weight:700}
+.lin.activa{background:#ffc10e14;border-left-color:var(--gold)}
+.lin.activa .num::after{content:" ◀ construir";color:var(--gold);font-size:.68rem;font-family:system-ui,sans-serif}
+.lin.invalidada{background:#bb202622;border-left-color:var(--red)}
+.lin.invalidada .cmd{text-decoration:line-through;color:#ff8f94}
+.lin.invalidada .nueva{color:var(--gold)}
+.progreso{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.p-barra{height:10px;background:#20242a;border-radius:999px;overflow:hidden;margin:8px 0 6px}
+.p-fill{height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ffd75e);border-radius:999px;transition:width .45s ease}
+.p-txt{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;color:var(--muted)}
+.p-txt b{color:var(--gold)}
+.pila{display:flex;flex-direction:column-reverse;min-height:430px;padding-top:14px}
+.capa{background:var(--panel2);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:10px;
+  padding:8px 14px;margin-top:-6px;box-shadow:0 -4px 0 #00000059,0 8px 18px #00000066;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  animation:cae .35s ease both;font-family:ui-monospace,Consolas,monospace;font-size:.78rem}
+@keyframes cae{from{transform:translateY(-26px) scale(.97);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+.capa .orden{color:var(--muted);font-size:.68rem;min-width:26px}
+.capa .tam{color:var(--muted);font-size:.7rem;white-space:nowrap}
+.capa.meta{border-top-color:var(--blue);background:#26292d}
+.hist-caps{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;line-height:1.8;color:var(--muted);
+  max-height:150px;overflow-y:auto}
+.hist-caps div{display:flex;gap:10px}
+.hist-caps .hh{color:var(--gold);min-width:60px}
+.hist-caps .hl{color:var(--blue);min-width:70px}
+.chip-e{font-size:.62rem;font-weight:800;letter-spacing:.5px;border-radius:999px;padding:1px 9px;text-transform:uppercase}
+.chip-new{color:var(--blue);border:1px solid var(--blue)}
+.chip-cached{color:var(--ok);border:1px solid var(--ok)}
+.chip-rebuilt{color:var(--gold);border:1px solid var(--gold)}
+.vacio{color:var(--muted);font-size:.85rem;text-align:center;padding:50px 20px;border:2px dashed var(--line);border-radius:14px}
+.aviso{display:none;border-radius:10px;padding:9px 14px;font-size:.84rem;margin:12px 0}
+.aviso.err{display:block;background:#3a2224;border:1px solid var(--red);color:#ffb9bc}
+.aviso.ok{display:block;background:#223a2e;border:1px solid var(--ok);color:#a9e8c6}
+.aviso b{font-weight:800}
+.leccion{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.l{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.8rem;color:var(--muted)}
+.l b{display:block;color:var(--gold);margin-bottom:3px;font-size:.86rem}
+.l code{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.74rem}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">702.3</span>
+  <h1>Constructor de capas de imagen OCI <small>build por pasos · caché · invalidación — LPI DevOps Tools Engineer 701-200</small></h1>
+</header>
+<main>
+
+<div class="teoria"><b>Cada instrucción del Dockerfile crea una capa inmutable</b> apilada sobre la anterior.
+Construye la imagen, luego <b>cambia una línea</b> y pulsa <b>rebuild</b>: solo se reejecutan las capas desde la modificación hacia arriba.</div>
+
+<div class="barra">
+  <button id="b-build">🔨 Construir</button>
+  <button class="sec" id="b-rebuild">♻️ Rebuild (con caché)</button>
+  <select id="cambio">
+    <option value="">— elige un cambio en el Dockerfile —</option>
+    <option value="2">COPY package.json . → COPY package*.json ./</option>
+    <option value="3">RUN npm install → RUN npm ci --omit=dev</option>
+    <option value="4">COPY . . → COPY src/ ./src/</option>
+    <option value="5">ENV NODE_ENV=production → ENV NODE_ENV=development</option>
+  </select>
+  <button class="sec" id="b-reset">↺ Reiniciar</button>
+  <span class="cambio" id="cambio-nota">La caché se invalida <b>desde la instrucción cambiada hacia arriba</b>: coloca lo que menos cambie primero.</span>
+</div>
+
+<div class="progreso">
+  <div class="p-txt" id="p-txt">Sin construir · imagen resultado: <b>mi-app:v1</b></div>
+  <div class="p-barra"><div class="p-fill" id="p-fill"></div></div>
+  <div class="p-txt" id="p-sub">8 instrucciones · pulsa «Construir» para empezar</div>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <h3>📄 Dockerfile</h3>
+    <div class="dockerfile" id="df"></div>
+    <div class="aviso" id="aviso"></div>
+  </div>
+  <div class="panel">
+    <h3>🥞 Pila de capas — imagen OCI</h3>
+    <div class="pila" id="pila">
+      <div class="vacio" style="grid-column:1/-1">Aún no hay capas. Cada instrucción que se ejecuta añadirá una lámina aquí.</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:16px">
+  <h3>🧾 docker history mi-app:v1 <span id="hist-estado" style="text-transform:none;letter-spacing:0;color:var(--muted)">— construye la imagen para ver el historial real</span></h3>
+  <div class="hist-caps" id="hist-caps"></div>
+</div>
+
+<div class="leccion">
+  <div class="l"><b>Capas inmutables y compartibles</b>Dos imágenes que comparten la base <code>node:20-alpine</code> comparten físicamente sus capas: menos disco y menos red al hacer pull.</div>
+  <div class="l"><b>El orden importa</b><code>COPY package.json</code> + <code>npm install</code> antes que <code>COPY . .</code>: si solo cambia tu código, las dependencias no se reinstalan.</div>
+  <div class="l"><b>Metadatos también son capas</b><code>ENV</code>, <code>EXPOSE</code> o <code>CMD</code> añaden capas de 0 B: no engordan la imagen, pero sí cuentan para la caché.</div>
+  <div class="l"><b>La caché es por instrucción</b>Cambia el hash de la instrucción (o de lo que copia) y todo lo que está <b>por encima</b> se reconstruye; lo de abajo se reutiliza (<code>CACHED</code>).</div>
+</div>
+
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · 702.3 Imágenes de contenedores</footer>
+
+<script>
+const $=s=>document.querySelector(/^[a-zA-Z][\w-]*$/.test(s)?'#'+s:s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const INSTRUCCIONES=[
+  {cmd:'FROM node:20-alpine',kw:'FROM',tam:'131 MB',base:true},
+  {cmd:'WORKDIR /app',kw:'WORKDIR',tam:'0 B · metadatos'},
+  {cmd:'COPY package.json .',kw:'COPY',tam:'4 KB'},
+  {cmd:'RUN npm install --production',kw:'RUN',tam:'48 MB'},
+  {cmd:'COPY . .',kw:'COPY',tam:'1,2 MB'},
+  {cmd:'ENV NODE_ENV=production',kw:'ENV',tam:'0 B · metadatos'},
+  {cmd:'EXPOSE 3000',kw:'EXPOSE',tam:'0 B · metadatos'},
+  {cmd:'CMD ["node","server.js"]',kw:'CMD',tam:'0 B · metadatos'}
+];
+const CAMBIOS={2:'COPY package*.json ./',3:'RUN npm ci --omit=dev',4:'COPY src/ ./src/',5:'ENV NODE_ENV=development'};
+let pasos=[],modificado=-1,busy=false,construida=false;
+
+function aviso(tipo,html){const a=$('aviso');a.className='aviso '+tipo;a.innerHTML=html;
+  clearTimeout(aviso.t);aviso.t=setTimeout(()=>{a.className='aviso'},6000);}
+
+function init(){pasos=INSTRUCCIONES.map(p=>({...p,cambiada:false}));modificado=-1;construida=false;
+  $('cambio').value='';$('cambio').disabled=false;
+  $('cambio-nota').innerHTML='La caché se invalida <b>desde la instrucción cambiada hacia arriba</b>: coloca lo que menos cambie primero.';
+  $('p-txt').innerHTML='Sin construir · imagen resultado: <b>mi-app:v1</b>';
+  $('p-sub').textContent=pasos.length+' instrucciones · pulsa «Construir» para empezar';
+  $('p-fill').style.width='0';$('hist-caps').innerHTML='';
+  $('hist-estado').textContent='— construye la imagen para ver el historial real';
+  pintaDF();limpiaPila();}
+function limpiaPila(){$('pila').innerHTML='<div class="vacio" style="grid-column:1/-1">Aún no hay capas. Cada instrucción que se ejecuta añadirá una lámina aquí.</div>';}
+function kwSplit(cmd){const m=cmd.match(/^([A-Z]+)\s*(.*)$/);return m?[m[1],m[2]]:['',cmd];}
+
+function pintaDF(activa){
+  const df=$('df');df.innerHTML='';
+  pasos.forEach((p,i)=>{
+    const [kw,resto]=kwSplit(p.cmd);
+    const d=document.createElement('div');
+    d.className='lin'+(i===activa?' activa':'')+((construida&&modificado>-1&&i>=modificado)?' invalidada':'');
+    d.innerHTML='<span class="num">'+(i+1)+'</span><span>'+
+      (p.cambiada&&i===modificado
+        ?'<span class="cmd"><s>'+INSTRUCCIONES[i].cmd+'</s></span><br><span class="kw">'+kw+'</span> <span class="nueva">'+resto+'</span> ◀ cambiada'
+        :'<span class="kw">'+kw+'</span> <span class="cmd">'+resto+'</span>')+'</span>';
+    df.appendChild(d);
+  });
+}
+function capa(p,i,chip,chipClase){
+  const v=$('pila');
+  if(i===0)v.innerHTML='';
+  const d=document.createElement('div');
+  d.className='capa'+(p.tam.startsWith('0 B')?' meta':'');
+  d.style.marginLeft=(i*13)+'px';
+  const [kw,resto]=kwSplit(p.cmd);
+  d.innerHTML='<span class="orden">#'+(i+1)+'</span><span><b>'+kw+'</b> '+resto+'</span>'+
+    '<span style="display:flex;gap:8px;align-items:center"><span class="tam">'+p.tam+'</span><span class="chip-e '+chipClase+'">'+chip+'</span></span>';
+  v.appendChild(d);
+}
+function pintaHistory(usarCache){
+  const h=$('hist-caps');
+  $('hist-estado').textContent=usarCache?'— capas reutilizadas de la caché marcadas':'— build reciente';
+  h.innerHTML=pasos.map((p,i)=>{
+    const cache=usarCache&&(modificado===-1||i<modificado);
+    return '<div><span class="hh">'+(cache?'CACHED':'#'+(i+1))+'</span><span class="hl">'+p.kw+'</span>'+
+      '<span>'+p.cmd.slice(p.kw.length).trim()+'</span><span style="margin-left:auto">'+p.tam+'</span></div>';
+  }).reverse().join('');
+}
+function progreso(k,total,txt){
+  $('p-fill').style.width=(k/total*100)+'%';
+  $('p-txt').innerHTML='Step <b>'+k+'/'+total+'</b> : '+txt;
+}
+async function construir(usarCache){
+  if(busy)return;busy=true;construida=false;
+  $('b-build').disabled=true;$('b-rebuild').disabled=true;$('cambio').disabled=true;
+  limpiaPila();
+  const desde=usarCache&&modificado>-1?modificado:0;
+  const todasCache=usarCache&&modificado===-1;
+  for(let i=0;i<pasos.length;i++){
+    pintaDF(i);
+    if(usarCache&&(todasCache||i<desde)){
+      progreso(i+1,pasos.length,'<span style="color:var(--ok)">CACHED</span> : '+pasos[i].cmd);
+      capa(pasos[i],i,'CACHED','chip-cached');
+      await sleep(todasCache?150:170);
+      continue;
+    }
+    progreso(i+1,pasos.length,pasos[i].cmd);
+    capa(pasos[i],i,usarCache&&i>=desde?'REBUILT':'NEW',usarCache&&i>=desde?'chip-rebuilt':'chip-new');
+    await sleep(pasos[i].base?700:(pasos[i].tam.includes('48')?750:430));
+  }
+  pintaDF(-1);
+  construida=true;
+  pintaHistory(usarCache);
+  const total=todasCache?'todo desde caché ⚡':(desde>0?'capas 1–'+desde+' reutilizadas, resto reconstruido':'build completo');
+  $('p-txt').innerHTML='✅ imagen <b>mi-app:v1</b> lista — '+pasos.length+' capas · '+total;
+  $('p-sub').textContent=todasCache?'Nada cambió: docker reutiliza las 8 capas sin ejecutar nada.'
+    :(usarCache&&desde>-1?'Cambia solo lo que hay a partir de la línea '+(desde+1)+': lo de abajo NO se reejecuta.':'Ejecuta «rebuild» tras cambiar una línea para ver la caché.');
+  busy=false;$('b-build').disabled=false;$('b-rebuild').disabled=false;$('cambio').disabled=false;
+}
+$('b-build').onclick=()=>construir(false);
+$('b-rebuild').onclick=()=>{
+  if(!construida)return aviso('err','<b>Rebuild:</b> construye primero la imagen con «Construir».');
+  construir(true);
+  if(modificado>-1)setTimeout(()=>aviso('ok','<b>Caché:</b> las capas 1–'+modificado+' estaban intactas → <b>CACHED</b>. Desde la instrucción '+
+    (modificado+1)+' (la que cambió) todo se reconstruye, aunque sea <code>EXPOSE</code>.'),600);
+  else setTimeout(()=>aviso('ok','<b>Sin cambios:</b> las '+pasos.length+' capas salen de caché en un instante: el build ni siquiera ejecuta <code>npm install</code>.'),600);
+};
+$('cambio').onchange=e=>{
+  const v=e.target.value;
+  if(v==='')return;
+  modificado=+v;pasos[modificado].cmd=CAMBIOS[v];pasos[modificado].cambiada=true;construida=false;
+  pintaDF(-1);limpiaPila();
+  $('p-txt').innerHTML='Dockerfile modificado · pulsa <b>Rebuild (con caché)</b> para ver qué se reutiliza';
+  $('p-sub').textContent='Se invalidan las capas '+(modificado+1)+'–'+pasos.length+'; las capas 1–'+modificado+' se reutilizan.';
+  $('cambio').disabled=true;
+  aviso('ok','<b>Instrucción '+(modificado+1)+' cambiada:</b> su capa ya no coincide con la caché, así que esa capa y <b>todas las superiores</b> se reconstruirán.');
+};
+$('b-reset').onclick=()=>{if(busy)return;init();aviso('ok','Escenario reiniciado: Dockerfile original y sin capas construidas.');};
+init();
+</script>
+</body>
+</html>

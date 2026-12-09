@@ -1,0 +1,83 @@
+#!/bin/sh
+# aula-migrate — runner mínimo de migraciones versionadas y encadenadas.
+#
+# Práctica 701.1: demuestra el patrón expand -> migrate -> contract con scripts
+# numerados, una tabla de control (schema_migrations) y aplicación en orden.
+#
+# Uso:
+#   aula-migrate status              lista migraciones y su estado
+#   aula-migrate up                  aplica todas las pendientes, en orden
+#   aula-migrate step 002_....sql    aplica solo una (para la demo por fases)
+#   aula-migrate seed                inserta datos de ejemplo
+#   aula-migrate psql -c '\d users'  acceso directo a psql
+set -eu
+
+: "${PGHOST:=pg}"
+: "${PGPORT:=5432}"
+: "${PGUSER:=postgres}"
+: "${PGPASSWORD:=aula}"
+: "${PGDATABASE:=aula}"
+export PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE
+
+DIR=/opt/migrate/migrations
+SEED=/opt/migrate/seed/demo.sql
+
+q() { psql -v ON_ERROR_STOP=1 -q -t -A "$@"; }
+
+asegurar_tabla() {
+  q -c "create table if not exists schema_migrations (
+          version    text primary key,
+          applied_at timestamptz not null default now())" >/dev/null
+}
+
+aplicadas() { q -c "select version from schema_migrations order by version"; }
+
+aplicar() {
+  f=$1
+  v=$(basename "$f")
+  if aplicadas | grep -qx "$v"; then
+    echo "== ya aplicada: $v"
+    return 0
+  fi
+  echo "== aplicando $v"
+  # El script y su registro van en la MISMA transacción: o se aplican los dos,
+  # o no se aplica ninguno.
+  psql -v ON_ERROR_STOP=1 -q --single-transaction -f "$f" \
+       -c "insert into schema_migrations (version) values ('$v')"
+}
+
+case "${1:-status}" in
+  status)
+    asegurar_tabla
+    printf '%-36s %s\n' "MIGRACION" "ESTADO"
+    for f in "$DIR"/*.sql; do
+      v=$(basename "$f")
+      if aplicadas | grep -qx "$v"; then s=aplicada; else s=pendiente; fi
+      printf '%-36s %s\n' "$v" "$s"
+    done
+    ;;
+  up)
+    asegurar_tabla
+    for f in "$DIR"/*.sql; do aplicar "$f"; done
+    ;;
+  step)
+    [ $# -ge 2 ] || { echo "uso: aula-migrate step 002_expand_phone.sql" >&2; exit 2; }
+    asegurar_tabla
+    f="$DIR/$2"
+    [ -f "$f" ] || { echo "no existe la migración: $2" >&2; exit 2; }
+    aplicar "$f"
+    ;;
+  seed)
+    asegurar_tabla
+    psql -v ON_ERROR_STOP=1 -q -f "$SEED"
+    echo "== datos de ejemplo insertados"
+    ;;
+  psql)
+    shift
+    exec psql "$@"
+    ;;
+  *)
+    echo "uso: aula-migrate {status|up|step <fichero>|seed|psql ...}" >&2
+    exit 2
+    ;;
+esac

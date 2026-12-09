@@ -1,0 +1,198 @@
+# syntax=docker/dockerfile:1.7
+#
+# Imágenes de laboratorio del 701.1. No sustituyen a las de la demo
+# (Dockerfile): son artefactos pequeños y específicos para los tres ejercicios
+# guiados del temario.
+#
+#   counter  · estado en memoria frente a estado externalizado (Redis)
+#   users    · registro sin estado con JWT y PostgreSQL
+#   probes   · liveness/readiness con fallo provocado
+#   migrate  · runner de migraciones versionadas (expand/migrate/contract)
+
+ARG PYTHON_VERSION=3.12
+FROM python:${PYTHON_VERSION}-slim-bookworm AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app \
+    PATH="/opt/venv/bin:$PATH" \
+    DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements-labs.txt /app/requirements-labs.txt
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/pip install --upgrade pip \
+    && /opt/venv/bin/pip install -r /app/requirements-labs.txt
+
+RUN groupadd --gid 10001 app \
+    && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin app
+
+
+FROM base AS counter
+ARG VERSION=1.0.0
+LABEL org.opencontainers.image.title="aula-counter" \
+      org.opencontainers.image.description="701.1 · contador con estado en memoria o externalizado en Redis" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Ricardo Instructor Formacion"
+COPY --chown=10001:10001 apps/counter /app/counter
+ENV SERVICE_NAME=counter \
+    APP_VERSION=${VERSION} \
+    MODE=memory \
+    REDIS_URL=redis://redis:6379/0
+USER 10001:10001
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+STOPSIGNAL SIGTERM
+CMD ["uvicorn", "counter.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+
+FROM base AS users
+ARG VERSION=1.0.0
+LABEL org.opencontainers.image.title="aula-users" \
+      org.opencontainers.image.description="701.1 · registro de usuarios sin estado con JWT y PostgreSQL" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Ricardo Instructor Formacion"
+COPY --chown=10001:10001 apps/users /app/users
+ENV SERVICE_NAME=users \
+    APP_VERSION=${VERSION} \
+    DATABASE_URL=postgresql://postgres:aula@pg:5432/aula \
+    JWT_SECRET=aula-secret \
+    JWT_TTL=1800 \
+    COMPAT=legacy
+USER 10001:10001
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+STOPSIGNAL SIGTERM
+CMD ["uvicorn", "users.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+
+FROM base AS probes
+ARG VERSION=1.0.0
+LABEL org.opencontainers.image.title="aula-probes" \
+      org.opencontainers.image.description="701.1 · liveness y readiness con fallo provocado para Kubernetes" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Ricardo Instructor Formacion"
+COPY --chown=10001:10001 apps/probes /app/probes
+ENV SERVICE_NAME=probes \
+    APP_VERSION=${VERSION}
+USER 10001:10001
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"
+STOPSIGNAL SIGTERM
+CMD ["uvicorn", "probes.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+
+# --------------------------------------------------------------------------- #
+# migrate: usa la imagen oficial de PostgreSQL por su psql, sin instalar nada
+# --------------------------------------------------------------------------- #
+FROM postgres:16-alpine AS migrate
+ARG VERSION=1.0.0
+LABEL org.opencontainers.image.title="aula-migrate" \
+      org.opencontainers.image.description="701.1 · runner de migraciones versionadas (expand/migrate/contract)" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Ricardo Instructor Formacion"
+COPY apps/migrate/migrate /usr/local/bin/aula-migrate
+COPY apps/migrate/migrations /opt/migrate/migrations
+COPY apps/migrate/seed /opt/migrate/seed
+RUN chmod 0755 /usr/local/bin/aula-migrate
+ENV PGHOST=pg \
+    PGPORT=5432 \
+    PGUSER=postgres \
+    PGDATABASE=aula
+USER postgres
+ENTRYPOINT ["aula-migrate"]
+CMD ["status"]
+
+
+# --------------------------------------------------------------------------- #
+# edge: CDN de laboratorio (nginx con caché de respuesta completa)
+# --------------------------------------------------------------------------- #
+FROM nginx:1.27-alpine AS edge
+ARG VERSION=1.0.0
+LABEL org.opencontainers.image.title="aula-edge" \
+      org.opencontainers.image.description="701.2 · edge de CDN con nginx y cabecera X-Cache-Status" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Ricardo Instructor Formacion"
+COPY apps/edge/default.conf /etc/nginx/conf.d/default.conf
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=3s --start-period=3s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
+CMD ["nginx", "-g", "daemon off;"]
+
+
+# --------------------------------------------------------------------------- #
+# minio: servidor S3 compatible + cliente mc, compilados desde el código fuente
+# (MinIO retiró sus imágenes y binarios publicados; se compila en el build)
+# --------------------------------------------------------------------------- #
+FROM golang:1.24-alpine AS minio-build
+ARG MINIO_TAG=RELEASE.2025-10-15T17-29-55Z
+ARG MC_TAG=RELEASE.2025-08-13T08-35-41Z
+RUN apk add --no-cache git
+WORKDIR /src
+RUN git clone --depth 1 --branch "${MINIO_TAG}" https://github.com/minio/minio.git minio \
+ && cd minio \
+ && CGO_ENABLED=0 go build -tags kqueue -trimpath \
+      -ldflags "-s -w -X github.com/minio/minio/cmd.Version=${MINIO_TAG} -X github.com/minio/minio/cmd.ReleaseTag=${MINIO_TAG}" \
+      -o /out/minio .
+RUN git clone --depth 1 --branch "${MC_TAG}" https://github.com/minio/mc.git mc \
+ && cd mc \
+ && CGO_ENABLED=0 go build -trimpath \
+      -ldflags "-s -w -X github.com/minio/mc/cmd.Version=${MC_TAG}" \
+      -o /out/mc .
+
+FROM alpine:3.22 AS minio
+ARG VERSION=1.0.0
+LABEL org.opencontainers.image.title="aula-minio" \
+      org.opencontainers.image.description="701.2 · servidor S3 compatible (MinIO) y cliente mc compilados desde fuente" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="AGPL-3.0" \
+      org.opencontainers.image.vendor="Ricardo Instructor Formacion"
+RUN apk add --no-cache ca-certificates curl \
+ && addgroup -g 10001 app \
+ && adduser -D -u 10001 -G app -h /home/app app \
+ && mkdir -p /data && chown app:app /data
+COPY --from=minio-build /out/minio /usr/local/bin/minio
+COPY --from=minio-build /out/mc /usr/local/bin/mc
+RUN chmod 0755 /usr/local/bin/minio /usr/local/bin/mc
+USER 10001:10001
+WORKDIR /home/app
+VOLUME ["/data"]
+EXPOSE 9000 9001
+ENV MINIO_ROOT_USER=aula \
+    MINIO_ROOT_PASSWORD=aula-lpi-2026
+HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1
+CMD ["minio", "server", "/data", "--console-address", ":9001"]
+
+
+# --------------------------------------------------------------------------- #
+# aula-ci: imagen de los jobs de Gitea Actions (node + git + cliente Docker)
+# --------------------------------------------------------------------------- #
+FROM node:20-bookworm AS aula-ci
+ARG VERSION=1.0.0
+ARG DOCKER_VERSION=27.3.1
+LABEL org.opencontainers.image.title="aula-ci" \
+      org.opencontainers.image.description="701.4 · imagen de job para Gitea Actions con git, node y cliente de Docker" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Ricardo Instructor Formacion"
+RUN curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz" \
+      | tar -xz --strip-components=1 -C /usr/local/bin docker/docker \
+ && docker --version
+WORKDIR /workspace
+CMD ["/bin/bash"]

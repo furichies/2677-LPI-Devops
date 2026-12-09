@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orquestador docker compose — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;
+  --blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px;max-width:1300px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:16px}
+.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:12px}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 15px;font-weight:700;cursor:pointer;transition:.2s;font-size:.86rem;font-family:inherit}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.dang{background:transparent;color:#ff8f94;border:1px solid var(--red)}
+button.dang:hover{background:#bb202622}
+.resumen{color:var(--muted);font-size:.82rem;margin-left:auto}
+.resumen b{color:var(--gold)}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:16px}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column}
+.panel h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.6px;color:var(--gold);margin-bottom:10px}
+textarea{flex:1;min-height:400px;background:#171a1d;border:1px solid var(--line);border-radius:10px;color:#cfe3da;
+  font-family:ui-monospace,'Cascadia Code',Consolas,monospace;font-size:.8rem;line-height:1.55;padding:12px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--gold)}
+.aviso{display:none;border-radius:10px;padding:9px 14px;font-size:.84rem;margin:12px 0}
+.aviso.err{display:block;background:#3a2224;border:1px solid var(--red);color:#ffb9bc}
+.aviso.ok{display:block;background:#223a2e;border:1px solid var(--ok);color:#a9e8c6}
+.aviso b{font-weight:800}
+.vista{position:relative;min-height:520px}
+.red{border:2px dashed var(--blue);border-radius:16px;padding:16px;background:#0d2733;position:relative;transition:.3s}
+.red .tag-red{position:absolute;top:-11px;left:16px;background:#0d2733;border:1px solid var(--blue);color:var(--blue);
+  font-size:.7rem;font-weight:700;padding:2px 12px;border-radius:999px;letter-spacing:.5px}
+.red.apagada{border-color:var(--muted);opacity:.75}
+.svcs{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;min-height:170px;align-items:center}
+.svc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-width:200px;transition:.3s;position:relative;animation:sube .4s ease both}
+@keyframes sube{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+.svc h4{font-size:.95rem;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.svc .img{font-family:ui-monospace,Consolas,monospace;font-size:.75rem;color:var(--muted);margin:6px 0}
+.svc .img.act{color:var(--gold);font-weight:700}
+.svc .badges{display:flex;flex-wrap:wrap;gap:5px}
+.badge{font-size:.66rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+.badge.puerto{color:var(--blue);border-color:var(--blue)}
+.badge.dep{color:var(--gold);border-color:var(--gold)}
+.badge.vol{color:#c08ae0;border-color:#c08ae0}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulso 1.6s infinite}
+@keyframes pulso{50%{opacity:.5}}
+.svc.off{opacity:.35;filter:grayscale(1)}
+.svc.off .etq{position:absolute;inset:auto 10px 8px auto;font-size:.62rem;color:#ff8f94;border:1px solid var(--red);border-radius:999px;padding:0 7px}
+.vol-caja{margin:14px auto 0;width:min(420px,90%);background:var(--panel);border:1px solid #c08ae0;border-radius:12px;
+  padding:9px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;animation:sube .4s .15s ease both}
+.vol-caja .n{font-weight:700;font-size:.85rem}
+.vol-caja .m{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;color:var(--muted)}
+.vol-caja .ok{font-size:.68rem;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.vol-caja.sin-datos .ok{display:none}
+svg#aristas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+svg#aristas .flecha{fill:none;stroke:var(--gold);stroke-width:2;opacity:.85;stroke-dasharray:6 5;animation:avanza 1s linear infinite}
+svg#aristas .vol{stroke:#c08ae0}
+@keyframes avanza{to{stroke-dashoffset:-11}}
+.vacio{color:var(--muted);font-size:.85rem;text-align:center;padding:40px 20px;border:2px dashed var(--line);border-radius:14px;width:100%}
+.leccion{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.l{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.8rem;color:var(--muted)}
+.l b{display:block;color:var(--gold);margin-bottom:3px;font-size:.86rem}
+.l code{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.74rem}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">702.2</span>
+  <h1>Orquestación con docker compose <small>edita el YAML · aplica la pila · up, down y pull — LPI DevOps Tools Engineer 701-200</small></h1>
+</header>
+<main>
+
+<div class="teoria"><b>docker compose</b> describe la pila completa (servicios, red y volúmenes) en un único YAML.
+Edita el fichero, pulsa <b>Aplicar pila</b> y observa el despliegue; rompe el YAML a propósito para ver la validación.</div>
+
+<div class="barra">
+  <button id="b-up">🚀 Aplicar pila (up -d)</button>
+  <button class="sec" id="b-pull">⬇ pull + up -d</button>
+  <button class="dang" id="b-down">⏹ down</button>
+  <button class="sec" id="b-reset">↺ Reiniciar</button>
+  <span class="resumen" id="resumen">sin aplicar</span>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <h3>📄 docker-compose.yml (editable)</h3>
+    <textarea id="yaml" spellcheck="false"></textarea>
+  </div>
+  <div class="panel vista">
+    <h3>🧩 Vista desplegada — proyecto «pila-demo»</h3>
+    <div class="aviso" id="aviso"></div>
+    <div class="red" id="red">
+      <span class="tag-red" id="tag-red">red-app · bridge</span>
+      <div class="svcs" id="svcs"></div>
+    </div>
+    <div id="zona-vol"></div>
+    <svg id="aristas"></svg>
+  </div>
+</div>
+
+<div class="leccion">
+  <div class="l"><b>Un YAML, toda la pila</b><code>docker compose up -d</code> crea red, volúmenes y contenedores en el orden correcto (primero db, gracias a <code>depends_on</code>).</div>
+  <div class="l"><b>down no borra datos</b><code>docker compose down</code> elimina contenedores y red, pero los <b>volúmenes con nombre</b> sobreviven: usa <code>-v</code> solo si quieres borrarlos.</div>
+  <div class="l"><b>Actualización de imagen</b><code>pull + up -d</code> recrea solo los contenedores cuya imagen cambió; el volumen se <b>reengancha</b> y los datos persisten.</div>
+  <div class="l"><b>Red propia</b>Cada proyecto crea una red bridge: los servicios se descubren por <b>nombre DNS</b> (web habla con <code>db:5432</code>), sin IPs fijas.</div>
+</div>
+
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · 702.2 Orquestación de contenedores</footer>
+
+<script>
+const $=s=>document.querySelector(/^[a-zA-Z][\w-]*$/.test(s)?'#'+s:s);
+const YAML0=`services:
+  web:
+    image: nginx:1.25
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ejemplo
+    volumes:
+      - datos:/var/lib/postgresql/data
+networks:
+  red-app:
+    driver: bridge
+volumes:
+  datos:`;
+let pila=null,aplicada=false,cambios={};
+
+function aviso(tipo,html){const a=$('aviso');a.className='aviso '+tipo;a.innerHTML=html;
+  clearTimeout(aviso.t);aviso.t=setTimeout(()=>{a.className='aviso'},6000);}
+
+/* ---- parser YAML mínimo (servicios / networks / volumes) ---- */
+function parseYaml(texto){
+  if(texto.includes('\t'))throw 'El YAML no admite tabulaciones: usa espacios.';
+  const doc={services:[],networks:[],volumes:[]};
+  let seccion=null,svc=null,clave=null;
+  const lineas=texto.split('\n');
+  for(let i=0;i<lineas.length;i++){
+    const raw=lineas[i];
+    if(!raw.trim()||raw.trim().startsWith('#'))continue;
+    const sangria=raw.match(/^ */)[0].length, t=raw.trim();
+    if(sangria===0){
+      if(t==='services:'||t==='networks:'||t==='volumes:'){seccion=t.slice(0,-1);clave=null;svc=null;continue;}
+      throw 'Línea '+(i+1)+': clave raíz desconocida «'+t.replace(':','')+'» (solo services, networks o volumes)';
+    }
+    if(seccion==='services'){
+      if(sangria<=2&&t.endsWith(':')){
+        svc={nombre:t.slice(0,-1),image:null,puertos:[],deps:[],vols:[],env:0};
+        if(doc.services.some(s=>s.nombre===svc.nombre))throw 'Línea '+(i+1)+': servicio duplicado «'+svc.nombre+'»';
+        doc.services.push(svc);clave=null;continue;
+      }
+      if(!svc)throw 'Línea '+(i+1)+': sangría inesperada antes de definir ningún servicio';
+      if(t.startsWith('- ')){
+        if(!clave)throw 'Línea '+(i+1)+': elemento de lista «'+t+'» sin clave (ports/depends_on/volumes)';
+        const val=t.slice(2).replace(/^["']|["']$/g,'');
+        if(clave==='ports')svc.puertos.push(val);
+        else if(clave==='depends_on')svc.deps.push(val);
+        else if(clave==='volumes')svc.vols.push(val);
+        else svc.env++;
+        continue;
+      }
+      const m=t.match(/^([a-zA-Z_][\w]*)\s*:\s*(.*)$/);
+      if(!m)throw 'Línea '+(i+1)+': no entiendo «'+t+'»';
+      const [,k,resto]=m;
+      if(clave==='env'&&resto){svc.env++;continue;}
+      if(resto.startsWith('[')){
+        if(clave!=='ports'&&clave!=='depends_on'&&clave!=='volumes'&&k!=='image'&&k!=='environment')
+          throw 'Línea '+(i+1)+': listas en línea solo en ports/depends_on/volumes';
+        if(k==='image'||k==='environment')throw 'Línea '+(i+1)+': «'+k+'» no admite lista';
+        const items=resto.slice(1,-1).split(',').map(x=>x.trim().replace(/^["']|["']$/g,'')).filter(Boolean);
+        if(clave==='ports')svc.puertos.push(...items);
+        if(clave==='depends_on')svc.deps.push(...items);
+        if(clave==='volumes')svc.vols.push(...items);
+        continue;
+      }
+      if(k==='image'){if(!resto)throw 'Línea '+(i+1)+': image sin valor';svc.image=resto.replace(/^["']|["']$/g,'');clave=null;continue;}
+      if(k==='environment'){if(resto)svc.env++;clave='env';continue;}
+      if(k==='ports'||k==='depends_on'||k==='volumes'){clave=k;continue;}
+      throw 'Línea '+(i+1)+': clave no soportada en este simulador «'+k+'»';
+    }
+    if(seccion==='networks'||seccion==='volumes'){
+      if(sangria<=2&&t.endsWith(':')){
+        const n=t.slice(0,-1);
+        if(!doc[seccion].includes(n))doc[seccion].push(n);
+        clave=null;continue;
+      }
+      if(t.startsWith('driver:'))continue;
+      throw 'Línea '+(i+1)+': sangría no esperada bajo «'+seccion+'»';
+    }
+    throw 'Línea '+(i+1)+': sangría inesperada';
+  }
+  return doc;
+}
+
+/* ---- dibujo ---- */
+function caja(svc){
+  const d=document.createElement('div');
+  d.className='svc'+(aplicada?'':' off');
+  d.style.animationDelay=(pila.services.indexOf(svc)*0.12)+'s';
+  const img=cambios[svc.nombre]?cambios[svc.nombre]:svc.image;
+  const badges=[];
+  svc.puertos.forEach(p=>badges.push('<span class="badge puerto">🔌 '+p+'</span>'));
+  svc.deps.forEach(p=>badges.push('<span class="badge dep">→ depends_on: '+p+'</span>'));
+  svc.vols.forEach(v=>badges.push('<span class="badge vol">💾 '+v+'</span>'));
+  if(svc.env)badges.push('<span class="badge">⚙️ environment ('+svc.env+')</span>');
+  d.innerHTML='<h4>'+svc.nombre+'<span class="dot'+(aplicada?' on':'')+'"></span></h4>'+
+    '<div class="img'+(cambios[svc.nombre]?' act':'')+'">'+img+(cambios[svc.nombre]?' ↑nueva':'')+'</div>'+
+    (badges.length?'<div class="badges">'+badges.join('')+'</div>':'')+
+    (aplicada?'':'<span class="etq">removed</span>');
+  return d;
+}
+function render(){
+  const svcs=$('svcs'),red=$('red'),zv=$('zona-vol');
+  svcs.innerHTML='';zv.innerHTML='';
+  if(!pila){svcs.innerHTML='<div class="vacio">Aplica la pila para desplegarla aquí.</div>';
+    red.classList.remove('apagada');$('aristas').innerHTML='';return;}
+  red.classList.toggle('apagada',!aplicada);
+  $('tag-red').textContent=pila.networks[0]?pila.networks[0]+' · bridge':'red por defecto · bridge';
+  if(!pila.services.length)svcs.innerHTML='<div class="vacio">El YAML no define ningún servicio.</div>';
+  pila.services.forEach(s=>svcs.appendChild(caja(s)));
+  if(pila.volumes.length){
+    pila.volumes.forEach(v=>{
+      const c=document.createElement('div');c.className='vol-caja'+(aplicada?'':' sin-datos');
+      const quien=pila.services.filter(s=>s.vols.some(x=>x.startsWith(v+':'))).map(s=>s.nombre).join(', ');
+      c.innerHTML='<span class="n">💾 volumen «'+v+'»</span><span class="m">'+(quien?'montado en '+quien:'sin usar')+'</span>'+
+        '<span class="ok">'+(aplicada?'datos que persisten ✓':'persistente')+'</span>';
+      zv.appendChild(c);
+    });
+  }
+  $('resumen').innerHTML=pila.services.length+' servicios · '+pila.networks.length+' red(es) · '+pila.volumes.length+' volumen(es) · '+
+    (aplicada?'<b style="color:var(--ok)">running</b>':'<b style="color:#ff8f94">apagada</b>');
+  requestAnimationFrame(aristas);
+}
+function aristas(){
+  const svg=$('aristas');svg.innerHTML='';
+  if(!pila||!aplicada)return;
+  const zona=svg.parentElement.getBoundingClientRect();
+  const centro=el=>{const r=el.getBoundingClientRect();
+    return {x:r.left-zona.left+r.width/2,y:r.top-zona.top+r.height/2};};
+  const cajas={};document.querySelectorAll('.svc').forEach(c=>{
+    cajas[c.querySelector('h4').firstChild.textContent]=c;});
+  function trazo(a,b,clase){
+    const p1=centro(a),p2=centro(b);
+    const mx=(p1.x+p2.x)/2,curva=Math.abs(p1.x-p2.x)<40?70:26;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d','M'+p1.x+' '+p1.y+' C'+mx+' '+(p1.y-curva)+','+mx+' '+(p2.y+curva)+','+p2.x+' '+p2.y);
+    path.setAttribute('class','flecha '+clase);svg.appendChild(path);
+  }
+  pila.services.forEach(s=>s.deps.forEach(d=>{if(cajas[s.nombre]&&cajas[d])trazo(cajas[s.nombre],cajas[d],'');}));
+  const vols=document.querySelectorAll('.vol-caja');
+  pila.services.forEach((s,i)=>{if(s.vols.length&&vols[0]&&cajas[s.nombre])trazo(cajas[s.nombre],vols[0],'vol');});
+}
+
+/* ---- acciones ---- */
+function aplicar(){
+  try{
+    pila=parseYaml($('yaml').value);aplicada=true;
+    pila.services.forEach(s=>{s.deps.forEach(d=>{
+      if(!pila.services.some(x=>x.nombre===d))throw 'El servicio «'+s.nombre+'» depende de «'+d+'», que no existe en el fichero.';});});
+    render();
+    aviso('ok','<b>docker compose up -d</b> — red y volúmenes creados, contenedores arrancados en orden de dependencias ('+
+      (pila.services.map(s=>s.nombre).join(' → ')||'ninguno')+').');
+  }catch(e){aviso('err','<b>Error de YAML:</b> '+e);}
+}
+function down(){
+  if(!aplicada)return aviso('err','<b>down:</b> la pila ya está apagada. Aplícala primero.');
+  aplicada=false;render();
+  aviso('ok','<b>docker compose down</b> — contenedores y red eliminados. El <b>volumen «datos» persiste</b> (usa <code>-v</code> para borrarlo).');
+}
+function pull(){
+  if(!pila)return aviso('err','<b>pull:</b> revisa el YAML: hay errores antes de poder aplicar la pila.');
+  if(!aplicada)return aviso('err','<b>pull + up -d:</b> primero aplica la pila con «Aplicar pila».');
+  pila.services.forEach(s=>{
+    const m=(s.image||'').match(/^(.*):(\d+)\.(\d+)$/);
+    cambios[s.nombre]=m?m[1]+':'+m[2]+'.'+(+m[3]+1):s.image+':v2';
+  });
+  aplicada=true;render();
+  aviso('ok','<b>pull + up -d</b> — imágenes actualizadas (etiqueta en dorado) y contenedores recreados. El volumen <b>se reengancha</b>: <b>los datos de db no se pierden</b>.');
+}
+function reiniciar(){pila=null;aplicada=false;cambios={};$('yaml').value=YAML0;
+  $('aviso').className='aviso';$('resumen').textContent='sin aplicar';render();}
+
+$('b-up').onclick=aplicar;$('b-down').onclick=down;$('b-pull').onclick=pull;$('b-reset').onclick=reiniciar;
+$('yaml').value=YAML0;render();
+</script>
+</body>
+</html>

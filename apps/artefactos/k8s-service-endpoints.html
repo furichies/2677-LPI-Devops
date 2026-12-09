@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service → Endpoints → Pods — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --violet:#a78bfa; --amber:#e0a44a;
+  --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1450px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;
+  font-size:.76rem;font-weight:600;transition:.18s}
+.btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}
+.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}
+.btn.green{background:#143d2b;color:#c9f3df;border-color:#2c7a55}
+.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.estado{margin-left:auto;font-size:.78rem;color:var(--muted)}
+.topology{position:relative;display:grid;grid-template-columns:360px 1fr;gap:56px;padding:4px 0 18px}
+#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
+.svc-col{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px}
+.svc{background:linear-gradient(150deg,#2c2a20,#24272b);border:1px solid #7a6320;border-top:4px solid var(--gold);
+  border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.svc h2{font-size:.98rem;display:flex;align-items:center;gap:7px}
+.svc h2 span{font-family:ui-monospace,Consolas,monospace;color:var(--gold);font-size:.86rem}
+.svc .kind{font-size:.64rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.76rem;color:var(--muted)}
+.row b{color:var(--text);font-weight:600}
+select,input[type=text]{background:#15181b;border:1px solid var(--line);border-radius:7px;color:var(--text);
+  font-family:ui-monospace,Consolas,monospace;font-size:.72rem;padding:5px 7px;max-width:150px}
+select:focus,input:focus{outline:none;border-color:var(--gold)}
+.endpoints{margin-top:4px;border-top:1px solid #3a3e43;padding-top:8px}
+.endpoints h3{font-size:.66rem;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between}
+.ep{font-family:ui-monospace,Consolas,monospace;font-size:.72rem;color:var(--ok);background:#15181b;border:1px solid #2c4a3a;
+  border-radius:6px;padding:4px 7px;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.ep small{color:var(--muted)}
+.ep.vacio{color:#f3a3a7;border-color:#8a2a2f;background:#2a1719}
+.ing{background:#16232b;border:1px solid #2f5364;border-top:4px solid var(--blue);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.ing h3{font-size:.78rem;color:#bfe6f7;display:flex;align-items:center;gap:7px}
+.ing .row{font-size:.72rem}
+.ing .switch{display:flex;align-items:center;gap:7px;font-size:.72rem;color:var(--muted)}
+.ing input[type=text]{max-width:110px}
+.pods{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px}
+.pod{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent,var(--blue));border-radius:12px;
+  padding:11px 13px;display:grid;grid-template-columns:1.2fr 1fr auto;gap:10px;align-items:center;transition:.18s}
+.pod.sel{border-color:var(--gold);box-shadow:0 0 0 2px #ffc10e33}
+.pod.dim{opacity:.45}
+.pod-head{display:flex;flex-direction:column;gap:2px}
+.pod-name{font-size:.86rem;font-weight:700}
+.pod-ip{font-family:ui-monospace,Consolas,monospace;font-size:.68rem;color:var(--blue)}
+.pod-mid{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.chip{font-size:.63rem;border-radius:999px;padding:2px 7px;background:#20242a;border:1px solid var(--line);color:var(--muted)}
+.chip.app{color:#bfe6f7;border-color:#2f5364;background:#16232b}
+.chip.ready{color:#9be3bd;border-color:#2c7a55;background:#143d2b}
+.chip.notready{color:#f0b46a;border-color:#7a5a2a;background:#2e2518}
+.pod-right{display:flex;gap:5px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.pod-right select{max-width:96px;font-size:.66rem;padding:4px 5px}
+.pod-right .btn{padding:4px 7px;font-size:.64rem}
+.hits{font-size:.66rem;color:var(--muted);white-space:nowrap}
+.hits b{color:var(--text)}
+.cliente{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel h3 .tag{font-size:.58rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.req{display:flex;align-items:center;gap:5px;font-size:.7rem;color:var(--muted)}
+.req input{max-width:110px;padding:4px 6px;font-size:.68rem}
+.respuesta{font-family:ui-monospace,Consolas,monospace;font-size:.74rem;line-height:1.5;background:#15181b;
+  border:1px solid var(--line);border-radius:9px;padding:10px;min-height:92px;white-space:pre-wrap;word-break:break-word}
+.respuesta.ok{border-color:#2c7a55}.respuesta.err{border-color:#8a2a2f}
+.respuesta .code{font-weight:700}.respuesta .code.ok{color:var(--ok)}.respuesta .code.err{color:#f3a3a7}
+pre.k{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;line-height:1.45;color:#c9ccd1;
+  background:#15181b;border:1px solid var(--line);border-radius:9px;padding:9px;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
+.log{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto}
+.log li{font-size:.73rem;color:var(--muted);border-bottom:1px dashed #33373c;padding:3px 0;display:flex;gap:7px;justify-content:space-between}
+.log li b{color:var(--text)}.log li .ok{color:var(--ok)}.log li .err{color:#f3a3a7}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.75rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.66rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:1000px){
+  .topology{grid-template-columns:1fr;gap:12px}
+  #links{display:none}
+  .cliente{grid-template-columns:1fr}
+}
+@media(max-width:620px){.pod{grid-template-columns:1fr}.pod-right{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{body{background:#fff;color:#111}body::before,.barra,.acciones,.btn{display:none}
+  .svc,.ing,.pod,.panel,.teoria{background:#fff;border-color:#bbb;color:#111}.respuesta,pre.k{background:#f7f7f7;color:#111}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">703.2</span>
+  <h1>Service → Endpoints → Pods <small>selector, endpoints y tráfico: por qué un Service no apunta a un Pod</small></h1>
+</header>
+
+<main>
+  <p class="teoria">
+    Un <b>Service</b> no guarda IPs de Pods: selecciona Pods por <b>etiquetas</b> y mantiene una lista de
+    <b>Endpoints</b> con los que están <i>Ready</i>. Cambia labels, readiness o el selector y mira qué
+    pasa con el tráfico.
+  </p>
+
+  <div class="barra">
+    <button class="btn gold" id="reset">Reiniciar</button>
+    <span class="estado" id="estado">Service web-svc · 2 endpoints</span>
+  </div>
+
+  <section class="topology" id="topology" aria-label="Service, Endpoints y Pods">
+    <svg id="links" aria-hidden="true"></svg>
+
+    <div class="svc-col">
+      <article class="svc" id="svc-card">
+        <h2>Service <span>web-svc</span> <span class="kind">ClusterIP</span></h2>
+        <div class="row"><span>Selector</span>
+          <select id="selector" aria-label="Selector del Service">
+            <option value="web">app=web</option>
+            <option value="db">app=db</option>
+            <option value="frontend">app=frontend</option>
+            <option value="none">app=(ninguna)</option>
+          </select>
+        </div>
+        <div class="row"><span>Tipo</span>
+          <select id="tipo" aria-label="Tipo de Service">
+            <option value="ClusterIP">ClusterIP</option>
+            <option value="NodePort">NodePort</option>
+            <option value="LoadBalancer">LoadBalancer</option>
+          </select>
+        </div>
+        <div class="row"><span>ClusterIP</span><b>10.43.20.10</b></div>
+        <div class="row"><span>Puerto</span><b>80 → 8080</b></div>
+        <div class="row"><span>Acceso externo</span><b id="acceso">no (solo interno)</b></div>
+        <div class="endpoints">
+          <h3><span>Endpoints</span><span id="ep-count">0</span></h3>
+          <div id="eps"></div>
+        </div>
+      </article>
+
+      <article class="ing">
+        <h3>Ingress <span class="chip" id="ing-state">desactivado</span></h3>
+        <label class="switch"><input type="checkbox" id="ing-on"> Enrutar HTTP por host</label>
+        <div class="row"><span>Host</span><input type="text" id="ing-host" value="aula.local"></div>
+        <div class="row"><span>Path</span><input type="text" id="ing-path" value="/"></div>
+        <p style="font-size:.68rem;color:var(--muted);line-height:1.4">El Ingress necesita un controlador; aquí se simula ingress-nginx.</p>
+      </article>
+    </div>
+
+    <div class="pods" id="pods"></div>
+  </section>
+
+  <div class="cliente">
+    <section class="panel">
+      <h3>Probar tráfico <span class="tag">dos orígenes</span></h3>
+      <div class="acciones">
+        <button class="btn blue" id="desde-pod">curl desde un Pod</button>
+        <button class="btn green" id="desde-fuera">curl desde el navegador</button>
+        <label class="req">Host <input type="text" id="req-host" value="aula.local"></label>
+        <label class="req">Path <input type="text" id="req-path" value="/"></label>
+        <span class="chip" id="via">origen: dentro</span>
+      </div>
+      <div class="respuesta" id="respuesta">Pulsa un botón para lanzar una petición.</div>
+      <h3 style="margin-top:12px">Últimas peticiones</h3>
+      <ul class="log" id="log"><li>Sin peticiones todavía.</li></ul>
+    </section>
+
+    <section class="panel">
+      <h3>kubectl <span class="tag">estado del clúster</span></h3>
+      <pre class="k" id="kubectl"></pre>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+
+<script>
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const APPS = {web:{color:'#0089CA',txt:'web'},db:{color:'#a78bfa',txt:'db'},frontend:{color:'#FFC10E',txt:'frontend'},batch:{color:'#9aa0a6',txt:'batch'}};
+
+let S;
+function inicial(){
+  S = {
+    selector:'web',
+    type:'ClusterIP',
+    ingress:{on:false,host:'aula.local',path:'/'},
+    pods:[
+      {name:'web-1', ip:'10.42.0.11', app:'web', ready:true,  hits:0},
+      {name:'web-2', ip:'10.42.0.12', app:'web', ready:true,  hits:0},
+      {name:'web-3', ip:'10.42.0.13', app:'web', ready:false, hits:0},
+      {name:'db-1',  ip:'10.42.0.14', app:'db',  ready:true,  hits:0}
+    ],
+    logs:[], outsideOk:false, last:null
+  };
+}
+const eps = () => S.pods.filter(p=>p.app===S.selector && p.ready);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function renderPods(){
+  $('#pods').innerHTML = S.pods.map(p=>{
+    const c = APPS[p.app]?.color || '#9aa0a6';
+    return `<article class="pod" data-pod="${p.name}" style="--accent:${c}">
+      <div class="pod-head"><span class="pod-name">${p.name}</span><span class="pod-ip">${p.ip}</span></div>
+      <div class="pod-mid">
+        <span class="chip app">app=${p.app}</span>
+        <span class="chip ${p.ready?'ready':'notready'}">${p.ready?'Ready':'NotReady'}</span>
+        <span class="hits">peticiones: <b>${p.hits}</b></span>
+      </div>
+      <div class="pod-right">
+        <select data-label="${p.name}" aria-label="Etiqueta app de ${p.name}">
+          ${['web','db','frontend','batch'].map(a=>`<option value="${a}" ${a===p.app?'selected':''}>${a}</option>`).join('')}
+        </select>
+        <button class="btn ${p.ready?'red':'green'}" data-ready="${p.name}">${p.ready?'NotReady':'Ready'}</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function renderService(){
+  const e = eps();
+  $('#selector').value = S.selector;
+  $('#tipo').value = S.type;
+  $('#svc-card .kind').textContent = S.type;
+  $('#ing-on').checked = S.ingress.on;
+  if(document.activeElement !== $('#ing-host')) $('#ing-host').value = S.ingress.host;
+  if(document.activeElement !== $('#ing-path')) $('#ing-path').value = S.ingress.path;
+  $('#eps').innerHTML = e.length
+    ? e.map(p=>`<div class="ep"><span>${p.ip}:8080</span><small>${p.name}</small></div>`).join('')
+    : '<div class="ep vacio">sin endpoints · el Service no tiene destinos</div>';
+  $('#ep-count').textContent = e.length;
+  const acceso = S.ingress.on
+    ? `Ingress ${S.ingress.host}${S.ingress.path}`
+    : S.type==='ClusterIP' ? 'no (solo interno)'
+    : S.type==='NodePort' ? 'http://192.168.56.30:30080'
+    : 'http://192.168.56.30:80';
+  $('#acceso').textContent = acceso;
+  $('#estado').textContent = `Service web-svc · ${e.length} endpoint${e.length===1?'':'s'} · ${S.type}${S.ingress.on?' + Ingress':''}`;
+  $('#ing-state').textContent = S.ingress.on ? 'activo' : 'desactivado';
+  $('#ing-state').style.color = S.ingress.on ? 'var(--ok)' : 'var(--muted)';
+}
+
+function renderKubectl(){
+  const e = eps();
+  const pods = S.pods.map(p=>`${p.name.padEnd(7)} ${p.ready?'1/1':'0/1'}     ${p.ready?'Running':'Running'}   app=${p.app}`).join('\n');
+  const epsTxt = e.length ? e.map(p=>`${p.ip}:8080`).join(',') : '<none>';
+  $('#kubectl').textContent =
+`$ kubectl get pods -n aula --show-labels
+NAME    READY   STATUS    LABELS
+${pods}
+
+$ kubectl get endpoints web-svc
+NAME      ENDPOINTS
+web-svc   ${epsTxt}
+
+$ kubectl get svc web-svc
+NAME      TYPE         CLUSTER-IP    PORT(S)
+web-svc   ${S.type.padEnd(11)} 10.43.20.10   80/TCP
+
+$ kubectl get ingress
+NAME   CLASS   HOSTS         ADDRESS   PORTS
+web    nginx   ${S.ingress.on?S.ingress.host:'-'}   -         80`;
+}
+
+function renderLog(){
+  $('#log').innerHTML = S.logs.length
+    ? S.logs.map(l=>`<li><span><b class="${l.code===200?'ok':'err'}">${l.code}</b> · ${l.via} · ${l.pod}</span><span>${l.ms} ms</span></li>`).join('')
+    : '<li>Sin peticiones todavía.</li>';
+}
+
+function renderRetos(){
+  const sinEp = eps().length===0;
+  const web3 = S.pods.find(p=>p.name==='web-3')?.hits > 0;
+  const fuera = S.outsideOk;
+  const retos = [
+    ['Deja el Service sin Endpoints: cambia el selector o marca todos los Pods como NotReady.', sinEp],
+    ['Haz que web-3 reciba una petición: ponlo Ready y lanza un curl.', web3],
+    ['Publica el Service fuera del clúster: usa NodePort, LoadBalancer o Ingress.', fuera]
+  ];
+  $('#retos').innerHTML = retos.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+
+function render(){
+  renderPods(); renderService(); renderKubectl(); renderLog(); renderRetos();
+  requestAnimationFrame(drawLinks);
+}
+
+function drawLinks(){
+  const svg = $('#links'); const topo = $('#topology');
+  if(!svg) return;
+  const tb = topo.getBoundingClientRect();
+  if(window.innerWidth < 1000 || tb.width===0){ svg.innerHTML=''; return; }
+  const svc = $('#svc-card').getBoundingClientRect();
+  const hx = svc.right - tb.left - 4;
+  const hy = svc.top + svc.height/2 - tb.top;
+  svg.setAttribute('viewBox', `0 0 ${tb.width} ${tb.height}`);
+  let out = `<circle cx="${hx}" cy="${hy}" r="5" fill="#FFC10E"/>`;
+  S.pods.forEach(p=>{
+    const card = document.querySelector(`.pod[data-pod="${p.name}"]`);
+    if(!card) return;
+    const r = card.getBoundingClientRect();
+    const vx = r.left - tb.left;
+    const vy = r.top - tb.top + r.height/2;
+    const match = p.app===S.selector;
+    const cls = !match ? 'off' : p.ready ? 'ep' : 'pend';
+    const hit = S.last && S.last.pod===p.name ? 'hit' : '';
+    out += `<path class="line ${cls} ${hit}" data-pod="${p.name}" d="M ${hx} ${hy} L ${vx-4} ${vy}"/>`;
+    out += `<circle cx="${vx-4}" cy="${vy}" r="4" fill="${match?(p.ready?'#3fbf7f':'#e0a44a'):'#4a5058'}"/>`;
+  });
+  svg.innerHTML = out;
+}
+
+function pedir(origen){
+  const e = eps();
+  const via = origen==='fuera' ? 'fuera' : 'pod';
+  let code=200, body='', pod='-', ms=Math.floor(Math.random()*8)+1;
+
+  if(origen==='fuera' && S.ingress.on){
+    const reqHost = $('#req-host').value.trim();
+    const reqPath = $('#req-path').value.trim() || '/';
+    if(!S.ingress.host || reqHost !== S.ingress.host){
+      code=404; body=`{"error":"Ingress: host ${reqHost} no coincide con ${S.ingress.host}"}`;
+    } else if(!reqPath.startsWith(S.ingress.path)){
+      code=404; body=`{"error":"Ingress: path ${reqPath} no coincide con ${S.ingress.path}"}`;
+    }
+  } else if(origen==='fuera' && S.type==='ClusterIP'){
+    code=503; body='{"error":"sin ruta desde fuera: ClusterIP"}';
+  }
+
+  if(code===200){
+    if(!e.length){
+      code=503; body='{"error":"Service sin endpoints"}';
+    }else{
+      const p = e[Math.floor(Math.random()*e.length)];
+      p.hits++; pod=p.name;
+      body = JSON.stringify({servicio:p.app, pod:p.name, ip:p.ip, via}, null, 2);
+      S.last = {pod:p.name, code, via, ms};
+      if(origen==='fuera') S.outsideOk = true;
+    }
+  } else {
+    S.last = {pod:'-', code, via, ms};
+  }
+  S.logs.unshift({code, via, pod, ms});
+  S.logs = S.logs.slice(0,8);
+
+  const ok = code===200;
+  $('#respuesta').className = `respuesta ${ok?'ok':'err'}`;
+  $('#respuesta').innerHTML = `<span class="code ${ok?'ok':'err'}">HTTP ${code}</span>\n${esc(body)}${pod!=='-'?`\n\n# ${via} → ${pod}`:''}`;
+  $('#via').textContent = `origen: ${via}`;
+  render();
+}
+
+/* Eventos */
+$('#selector').addEventListener('change', e=>{ S.selector=e.target.value; S.last=null; render(); });
+$('#tipo').addEventListener('change', e=>{ S.type=e.target.value; S.last=null; render(); });
+$('#ing-on').addEventListener('change', e=>{ S.ingress.on=e.target.checked; S.last=null; render(); });
+$('#ing-host').addEventListener('input', e=>{ S.ingress.host=e.target.value; renderService(); });
+$('#ing-path').addEventListener('input', e=>{ S.ingress.path=e.target.value; renderService(); });
+$('#pods').addEventListener('change', e=>{
+  const sel = e.target.closest('[data-label]');
+  if(sel){ const p=S.pods.find(x=>x.name===sel.dataset.label); p.app=sel.value; S.last=null; render(); }
+});
+$('#pods').addEventListener('click', e=>{
+  const b = e.target.closest('[data-ready]');
+  if(b){ const p=S.pods.find(x=>x.name===b.dataset.ready); p.ready=!p.ready; S.last=null; render(); }
+});
+$('#desde-pod').addEventListener('click', ()=>pedir('pod'));
+$('#desde-fuera').addEventListener('click', ()=>pedir('fuera'));
+$('#reset').addEventListener('click', ()=>{ inicial(); render(); $('#respuesta').className='respuesta'; $('#respuesta').textContent='Pulsa un botón para lanzar una petición.'; });
+window.addEventListener('resize', ()=>requestAnimationFrame(drawLinks));
+new ResizeObserver(()=>requestAnimationFrame(drawLinks)).observe($('#topology'));
+
+const style = document.createElement('style');
+style.textContent = `
+#links .line{fill:none;stroke-width:2;stroke-linejoin:round;transition:opacity .2s,stroke .2s}
+#links .line.ep{stroke:#3fbf7f}
+#links .line.pend{stroke:#e0a44a;stroke-dasharray:5 5}
+#links .line.off{stroke:#4a5058;opacity:.18;stroke-dasharray:3 6}
+#links .line.hit{stroke:#FFC10E;stroke-width:3;stroke-dasharray:6 4;animation:flujo .6s linear infinite}
+@keyframes flujo{to{stroke-dashoffset:-20}}
+`;
+document.head.appendChild(style);
+
+inicial(); render();
+</script>
+</body>
+</html>

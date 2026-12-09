@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constructor de PromQL — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1350px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.74rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+select,input[type=text]{background:#15181b;border:1px solid var(--line);border-radius:7px;color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:.7rem;padding:5px 6px;max-width:190px}
+.ctrl{display:flex;flex-direction:column;gap:3px;font-size:.64rem;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+.query{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;line-height:1.5;color:#bfe6f7;background:#15181b;border:1px solid #2f5364;border-radius:9px;padding:12px;white-space:pre-wrap;word-break:break-word;min-height:62px}
+.aviso{font-size:.7rem;color:var(--amber);margin-top:6px;line-height:1.4;min-height:1.2em}
+.chart{background:#15181b;border:1px solid var(--line);border-radius:9px;padding:8px;margin-top:8px}
+.chart svg{width:100%;height:150px;display:block}
+.tabla{width:100%;border-collapse:collapse;font-size:.72rem;margin-top:8px}th,td{text-align:left;padding:4px 5px;border-bottom:1px solid #33373c}th{font-size:.6rem;text-transform:uppercase;color:var(--muted)}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.73rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">704.2</span><h1>Constructor de PromQL <small>métrica · labels · rango · rate · agregación · percentil</small></h1></header>
+<main>
+  <p class="teoria">
+    PromQL se compone por capas: eliges una <b>métrica</b>, filtras por <b>labels</b>, aplicas un
+    <b>rango</b> y una <b>función</b>, y agregas. El resultado cambia según el tipo: `rate` solo tiene
+    sentido en counters.
+  </p>
+
+  <div class="barra">
+    <div class="ctrl">Métrica<select id="metric">
+      <option value="http_requests_total">http_requests_total (counter)</option>
+      <option value="http_request_duration_seconds_bucket">http_request_duration_seconds_bucket (histogram)</option>
+      <option value="node_memory_MemAvailable_bytes">node_memory_MemAvailable_bytes (gauge)</option>
+    </select></div>
+    <div class="ctrl">Label<select id="label"><option value="">(todas)</option></select></div>
+    <div class="ctrl">Rango<select id="range"><option>1m</option><option selected>5m</option><option>15m</option></select></div>
+    <div class="ctrl">Función<select id="func"><option value="">ninguna</option><option value="rate">rate</option><option value="increase">increase</option></select></div>
+    <div class="ctrl">Agregación<select id="agg"><option value="">ninguna</option><option>sum</option><option>avg</option><option>max</option></select></div>
+    <div class="ctrl">by<select id="by"><option value="">—</option><option value="status">status</option><option value="le">le</option></select></div>
+    <div class="ctrl">Percentil<select id="quant"><option value="">no</option><option value="0.95">p95</option><option value="0.99">p99</option></select></div>
+    <button class="btn gold" id="reset">Reiniciar</button>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h3>Consulta <span class="tag">se actualiza al cambiar</span></h3>
+      <div class="query" id="query"></div>
+      <div class="aviso" id="aviso"></div>
+      <div class="chart"><svg id="chart" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></div>
+      <table class="tabla" id="tabla"></table>
+    </section>
+    <section class="panel">
+      <h3>Retos</h3>
+      <div class="retos" id="retos"></div>
+      <h3 style="margin-top:12px">Pistas</h3>
+      <ul style="font-size:.72rem;color:var(--muted);line-height:1.6;padding-left:17px">
+        <li>`rate(metric[5m])` convierte un counter en por segundo.</li>
+        <li>`sum by (status) (...)` mantiene una serie por status.</li>
+        <li>`histogram_quantile(0.95, sum by (le) (rate(..._bucket[5m])))` calcula el p95.</li>
+        <li>`rate` sobre un gauge no tiene sentido: usa el valor directo o `avg_over_time`.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const METRICS={
+  http_requests_total:{tipo:'counter',labels:['200','500'],unidad:'req/s'},
+  http_request_duration_seconds_bucket:{tipo:'histogram',labels:['0.1','0.5','1'],unidad:'s'},
+  node_memory_MemAvailable_bytes:{tipo:'gauge',labels:[],unidad:'bytes'}
+};
+let S={flags:{rate:false,agg:false,p95:false}};
+function labelOptions(){
+  const m=$('#metric').value, labels=METRICS[m].labels;
+  const sel=$('#label');
+  sel.innerHTML='<option value="">(todas)</option>'+labels.map(l=>`<option value="${l}">${l}</option>`).join('');
+  if(labels.includes('500')) sel.value='500';
+}
+function build(){
+  const m=$('#metric').value, tipo=METRICS[m].tipo;
+  const label=$('#label').value, rango=$('#range').value, fn=$('#func').value, agg=$('#agg').value, by=$('#by').value, q=$('#quant').value;
+  let base=m+(label?`{${tipo==='histogram'?'le':'status'}="${label}"}`:'');
+  let expr=base;
+  if(fn) expr=`${fn}(${base}[${rango}])`;
+  if(tipo==='histogram'&&q){
+    expr=`histogram_quantile(${q}, sum by (le) (rate(${base}[${rango}])))`;
+  }else if(agg){
+    expr=`${agg}${by?` by (${by})`:''} (${expr})`;
+  }
+  let aviso='';
+  if(fn&&tipo==='gauge') aviso='rate/increase sobre un gauge no mide una tasa: usa avg_over_time o el valor directo.';
+  if(q&&tipo!=='histogram') aviso='histogram_quantile solo tiene sentido sobre un histograma (_bucket).';
+  if(tipo==='histogram'&&!q&&!fn) aviso='Un histograma se consulta con rate(..._bucket) y histogram_quantile.';
+  $('#query').textContent=expr;
+  $('#aviso').textContent=aviso;
+  if(fn==='rate') S.flags.rate=true;
+  if(agg==='sum'&&by==='status') S.flags.agg=true;
+  if(q&&tipo==='histogram') S.flags.p95=true;
+  drawChart(expr,agg,by);
+  renderRetos();
+}
+function drawChart(expr,agg,by){
+  const n=24, vals=[];
+  for(let i=0;i<n;i++){
+    const base = expr.includes('duration')?0.3:expr.includes('memory')?55:40;
+    vals.push(Math.max(1,base + Math.sin(i/3)*8 + Math.random()*6));
+  }
+  const max=Math.max(...vals)*1.2;
+  const pts=vals.map((v,i)=>`${i*(600/(n-1))},${150-(v/max)*140}`).join(' ');
+  $('#chart').innerHTML=`<polyline points="${pts}" fill="none" stroke="#FFC10E" stroke-width="2"/>
+    <line x1="0" y1="149" x2="600" y2="149" stroke="#3a3e43"/>`;
+  const rows=by?[['status=200', (vals[n-1]).toFixed(2)],['status=500',(vals[n-1]*0.12).toFixed(2)]]:[['serie',vals[n-1].toFixed(2)]];
+  $('#tabla').innerHTML='<tr><th>serie</th><th>valor</th></tr>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
+function renderRetos(){
+  const r=[['Construye `rate(http_requests_total[5m])`.',S.flags.rate],['Agrega por status con `sum by (status)`.',S.flags.agg],['Calcula el p95 con `histogram_quantile` sobre el histograma.',S.flags.p95]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+$('#metric').addEventListener('change',()=>{labelOptions();build();});
+['label','range','func','agg','by','quant'].forEach(id=>$('#'+id).addEventListener('change',build));
+$('#reset').addEventListener('click',()=>{
+  S={flags:{rate:false,agg:false,p95:false}};
+  $('#metric').value='http_requests_total';labelOptions();
+  $('#range').value='5m';$('#func').value='';$('#agg').value='';$('#by').value='';$('#quant').value='';
+  build();
+});
+labelOptions();build();
+</script>
+</body>
+</html>

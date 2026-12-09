@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galería de artefactos — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;
+  background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:20px 26px;border-bottom:1px solid var(--line)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.3rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;width:100%;max-width:1480px;margin:0 auto;padding:28px clamp(18px,3vw,40px)}
+h2{font-size:1rem;color:var(--gold);letter-spacing:.5px;text-transform:uppercase;margin:30px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px;align-items:stretch}
+a.card{display:flex;flex-direction:column;height:100%;min-height:190px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;text-decoration:none;color:var(--text);transition:.2s}
+a.card:hover{border-color:var(--gold);transform:translateY(-3px)}
+a.card .ico{font-size:2rem;line-height:1}
+a.card h3{font-size:1.08rem;line-height:1.25;margin:10px 0 6px}
+a.card p{flex:1;font-size:.84rem;color:var(--muted);line-height:1.55}
+a.card .sec{align-self:flex-start;display:inline-block;margin-top:14px;font-size:.72rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--gold)}
+a.card.featured{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:26px;min-height:0;padding:26px 30px;
+  background:linear-gradient(120deg,#2b3036,#26292d 62%);border-color:#FFC10E66}
+a.card.featured .ico{font-size:3.6rem;line-height:1;color:var(--gold);flex:0 0 auto}
+a.card.featured h3{font-size:1.25rem;margin:0 0 6px}
+a.card.featured p{flex:0 0 auto;max-width:1000px;font-size:.88rem;line-height:1.55}
+a.card.featured .sec{margin-top:10px}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:16px;border-top:1px solid var(--line)}
+@media(max-width:700px){a.card.featured{flex-direction:column;align-items:flex-start;gap:14px;padding:22px}a.card{min-height:0}}
+@media(min-width:1650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">701-200</span>
+  <h1>Galería de artefactos didácticos <small>Aplicaciones web interactivas para explicar los conceptos del examen en clase</small></h1>
+</header>
+<main>
+
+<h2>Concepto transversal</h2>
+<div class="grid">
+  <a class="card featured" href="que-es-devops.html">
+    <div class="ico">∞</div>
+    <div>
+      <h3>¿Qué es DevOps? — el ciclo infinito</h3>
+      <p>Las ocho etapas del bucle (plan, code, build, test, release, deploy, operate, monitor) y, superpuestas o sustituyendo a los conceptos, todas las herramientas del curso: Git, Gitea, Docker, Podman, Kubernetes, Helm, Trivy, pytest, Prometheus, Grafana, Loki, Jaeger, Traefik, containerd y Calico.</p>
+      <span class="sec">701.1</span>
+    </div>
+  </a>
+</div>
+
+<h2>Laboratorio</h2>
+<div class="grid">
+  <a class="card featured" href="esquema-laboratorio.html">
+    <div class="ico">🖧</div>
+    <div>
+      <h3>Esquema del laboratorio</h3>
+      <p>Tu PC Windows con VirtualBox, la red host-only y las 4 VM Debian: IPs, software, puertos, utilidad y conexión SSH. Pulsa cada máquina para ver el detalle y filtrar por tema.</p>
+      <span class="sec">LAB</span>
+    </div>
+  </a>
+</div>
+
+<h2>Tema 701 — Ingeniería de software</h2>
+<div class="grid">
+  <a class="card" href="scrum.html"><div class="ico">🏃</div><h3>Scrum interactivo</h3><p>Roles, eventos y artefactos del marco Scrum, con simulación de un sprint completo.</p><span class="sec">701.1</span></a>
+  <a class="card" href="kanban.html"><div class="ico">🗂️</div><h3>Kanban</h3><p>Tablero de seguimiento con arrastrar y soltar, límites WIP y principios del flujo.</p><span class="sec">701.1</span></a>
+  <a class="card" href="api-rest-explorer.html"><div class="ico">🔌</div><h3>Explorador REST</h3><p>Verbos, recursos, cuerpos JSON y códigos de estado de una API, con respuestas simuladas.</p><span class="sec">701.1</span></a>
+  <a class="card" href="estado-sesion.html"><div class="ico">🍪</div><h3>Estado y sesión</h3><p>Stateless, sticky sessions y session store: qué pasa al escalar o caer un Pod.</p><span class="sec">701.1</span></a>
+  <a class="card" href="migracion-expand-contract.html"><div class="ico">🧬</div><h3>Expand/contract</h3><p>Esquema y app avanzan por separado: añade, migra, cambia y elimina sin downtime.</p><span class="sec">701.1</span></a>
+  <a class="card" href="12-factor.html"><div class="ico">🧱</div><h3>12-factor</h3><p>Doce decisiones que convierten un monolito en una app cloud-native.</p><span class="sec">701.1</span></a>
+  <a class="card" href="modelos-servicio-datos.html"><div class="ico">🗂️</div><h3>Modelos de servicio y datos</h3><p>IaaS/PaaS/SaaS/FaaS y relacional/documental/clave-valor/cola/CDN: cuándo usar cada uno.</p><span class="sec">701.2</span></a>
+  <a class="card" href="git-simulator.html"><div class="ico">🌿</div><h3>Simulador Git</h3><p>Grafo de commits vivo: ramas, merges, etiquetas y resolución de conflictos.</p><span class="sec">701.3</span></a>
+  <a class="card" href="git-cuatro-zonas.html"><div class="ico">🗃️</div><h3>Git: las cuatro zonas</h3><p>Working directory, staging, repositorio local y remoto: el viaje de un fichero con add, commit, push, pull y reset.</p><span class="sec">701.3</span></a>
+  <a class="card" href="cicd-pipeline.html"><div class="ico">🚀</div><h3>Pipeline CI/CD</h3><p>Etapas animadas, fallos controlados, Continuous Delivery vs Deployment, blue/green y canary.</p><span class="sec">701.4</span></a>
+  <a class="card" href="licencias.html"><div class="ico">⚖️</div><h3>Licencias open source</h3><p>Comparador copyleft vs permisivo y comprobador de compatibilidad entre licencias.</p><span class="sec">701.5</span></a>
+</div>
+
+<h2>Tema 702 — Gestión de contenedores</h2>
+<div class="grid">
+  <a class="card" href="contenedor-ciclo-vida.html"><div class="ico">📦</div><h3>Ciclo de vida del contenedor</h3><p>Operaciones run/stop/exec/logs y diferencias contenedor vs máquina virtual.</p><span class="sec">702.1</span></a>
+  <a class="card" href="docker-redes.html"><div class="ico">🌐</div><h3>Redes de contenedores</h3><p>Bridge, redes de usuario, DNS, publicación de puertos y aislamiento entre contenedores.</p><span class="sec">702.1</span></a>
+  <a class="card" href="orquestador.html"><div class="ico">🎼</div><h3>Orquestación con Compose</h3><p>Servicios, redes y volúmenes de una pila multi-contenedor declarativa.</p><span class="sec">702.2</span></a>
+  <a class="card" href="capas-imagen.html"><div class="ico">🥞</div><h3>Capas de la imagen</h3><p>El Dockerfile se ejecuta línea a línea y las capas OCI se van apilando.</p><span class="sec">702.3</span></a>
+  <a class="card" href="tag-digest.html"><div class="ico">🏷️</div><h3>Tag vs digest</h3><p>La etiqueta es móvil; el digest identifica el contenido. Publica dos versiones y despliega.</p><span class="sec">702.3</span></a>
+</div>
+
+<h2>Tema 703 — Kubernetes</h2>
+<div class="grid">
+  <a class="card" href="k8s-arquitectura.html"><div class="ico">☸️</div><h3>Arquitectura del clúster</h3><p>Control plane y nodos: pulsa cada componente para ver su función.</p><span class="sec">703.1</span></a>
+  <a class="card" href="k8s-objetos.html"><div class="ico">🧩</div><h3>Objetos de Kubernetes</h3><p>Pods, Deployments, Services e Ingress con estados y eventos en vivo.</p><span class="sec">703.2</span></a>
+  <a class="card" href="k8s-service-endpoints.html"><div class="ico">🎯</div><h3>Service → Endpoints → Pods</h3><p>Selector, labels y readiness: cambia el Service y mira qué Pods reciben tráfico, por dentro y por fuera.</p><span class="sec">703.2</span></a>
+  <a class="card" href="k8s-rolling-update.html"><div class="ico">🔄</div><h3>Rolling update</h3><p>maxSurge, maxUnavailable y readiness en el tiempo: avanza el rollout, provoca un atasco y haz rollback.</p><span class="sec">703.2</span></a>
+  <a class="card" href="k8s-pvc-pv.html"><div class="ico">💾</div><h3>PVC, PV y StorageClass</h3><p>Petición, binding, montaje y borrado: qué sobrevive a un Pod y qué hace Retain/Delete.</p><span class="sec">703.2</span></a>
+  <a class="card" href="helm-flow.html"><div class="ico">⎈</div><h3>Helm</h3><p>De chart + values a release: instalación, actualización y rollback animados.</p><span class="sec">703.3</span></a>
+  <a class="card" href="kustomize-overlay.html"><div class="ico">🧩</div><h3>Kustomize</h3><p>Base + overlay: parches por entorno sin plantillas y diff del YAML renderizado.</p><span class="sec">703.3</span></a>
+</div>
+
+<h2>Tema 704 — Seguridad y observabilidad</h2>
+<div class="grid">
+  <a class="card" href="seguridad-4c.html"><div class="ico">🔐</div><h3>Seguridad 4C</h3><p>Capas Cloud/Cluster/Container/Code: amenazas y mitigaciones por capa.</p><span class="sec">704.1</span></a>
+  <a class="card" href="oauth2-oidc-flujo.html"><div class="ico">🎫</div><h3>OAuth2 / OIDC</h3><p>Usuario, cliente, IdP y API: code + PKCE, tokens, scopes e id_token en movimiento.</p><span class="sec">704.1</span></a>
+  <a class="card" href="tls-x509.html"><div class="ico">🔗</div><h3>TLS y X.509</h3><p>Cadena raíz → intermedia → servidor, SAN, fechas y mTLS: rompe una pieza y mira el error.</p><span class="sec">704.1</span></a>
+  <a class="card" href="cors-csrf.html"><div class="ico">🛡️</div><h3>CORS y CSRF</h3><p>Origen, preflight, credenciales y token anti-CSRF: decide si el navegador permite la petición.</p><span class="sec">704.1</span></a>
+  <a class="card" href="prometheus-dashboard.html"><div class="ico">📈</div><h3>Prometheus</h3><p>Counters, gauges e histogramas con consultas PromQL simuladas.</p><span class="sec">704.2</span></a>
+  <a class="card" href="promql-builder.html"><div class="ico">🧮</div><h3>Constructor de PromQL</h3><p>Métrica, labels, rango, rate, agregación y percentil: monta la consulta y ve el resultado.</p><span class="sec">704.2</span></a>
+  <a class="card" href="logs-pipeline.html"><div class="ico">🧾</div><h3>Pipeline de logs</h3><p>De la aplicación a Loki/Grafana: niveles, filtros y búsqueda.</p><span class="sec">704.3</span></a>
+  <a class="card" href="logql-builder.html"><div class="ico">🔎</div><h3>Constructor de LogQL</h3><p>Stream, filtro de línea, parser y métrica: consulta logs como series temporales.</p><span class="sec">704.3</span></a>
+  <a class="card" href="tracing-waterfall.html"><div class="ico">⏱️</div><h3>Trazas distribuidas</h3><p>Waterfall de spans de una petición entre microservicios con OpenTelemetry.</p><span class="sec">704.4</span></a>
+</div>
+
+</main>
+<footer>Artefactos didácticos de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+</body>
+</html>

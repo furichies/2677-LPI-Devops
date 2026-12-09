@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kustomize: base + overlay — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--violet:#a78bfa;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1350px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.74rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.blue{background:#0d3a4f;color:#bfe6f7;border-color:#1f6b8c}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+select{background:#15181b;border:1px solid var(--line);border-radius:7px;color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:.7rem;padding:4px 6px}
+label{font-size:.68rem;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+pre.k{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;line-height:1.45;color:#c9ccd1;background:#15181b;border:1px solid var(--line);border-radius:9px;padding:9px;white-space:pre-wrap;word-break:break-word;max-height:330px;overflow:auto}
+.diff{font-family:ui-monospace,Consolas,monospace;font-size:.7rem;line-height:1.45;background:#15181b;border:1px solid var(--line);border-radius:9px;padding:9px;white-space:pre-wrap;max-height:170px;overflow:auto;margin-top:8px}
+.diff .add{color:#9be3bd}.diff .del{color:#f3a3a7}.diff .ctx{color:var(--muted)}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.73rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">703.3</span><h1>Kustomize: base + overlay <small>manifiestos reales + parches por entorno, sin plantillas</small></h1></header>
+<main>
+  <p class="teoria">
+    El <b>base</b> es el manifiesto común; cada <b>overlay</b> añade un parche (réplicas, imagen,
+    namespace) sin tocar el base. `kubectl kustomize` renderiza y `kubectl apply -k` aplica.
+  </p>
+
+  <div class="barra">
+    <label>Overlay <select id="overlay"><option value="dev">dev</option><option value="prod">prod</option></select></label>
+    <label>Réplicas <select id="reps"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+    <label>Imagen <select id="img"><option>nginx:1.27-alpine</option><option>nginx:1.29-alpine</option></select></label>
+    <label>Namespace <select id="ns"><option>dev</option><option>prod</option></select></label>
+    <button class="btn gold" id="apply">Renderizar</button>
+    <button class="btn red" id="reset">Reiniciar</button>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h3>base/deployment.yaml <span class="tag">no se toca</span></h3>
+      <pre class="k" id="base"></pre>
+      <h3 style="margin-top:10px">overlays/&lt;entorno&gt;/kustomization.yaml</h3>
+      <pre class="k" id="kust"></pre>
+    </section>
+    <section class="panel">
+      <h3>Resultado renderizado <span class="tag">kubectl kustomize</span></h3>
+      <pre class="k" id="out"></pre>
+      <h3 style="margin-top:10px">Diff contra el base</h3>
+      <div class="diff" id="diff"></div>
+      <h3 style="margin-top:10px">Retos</h3>
+      <div class="retos" id="retos"></div>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const BASE=`apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.27-alpine`;
+let S={flags:{prod5:false,dev2:false,base:false}};
+function inicial(){
+  $('#overlay').value='dev';$('#reps').value='1';$('#img').value='nginx:1.27-alpine';$('#ns').value='dev';
+  render();
+}
+function render(){
+  const ov=$('#overlay').value, reps=$('#reps').value, img=$('#img').value, ns=$('#ns').value;
+  const out=`apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: ${ns}
+spec:
+  replicas: ${reps}
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+      - name: nginx
+        image: ${img}`;
+  $('#base').textContent=BASE;
+  $('#kust').textContent=`resources:
+- ../../base
+namespace: ${ns}
+patches:
+- path: replicas.yaml
+- path: image.yaml`;
+  $('#out').textContent=out;
+  const diff=[];
+  diff.push('<span class="ctx">--- base/deployment.yaml</span>');
+  diff.push('<span class="ctx">+++ overlays/'+ov+'/deployment.yaml</span>');
+  if(ns!=='default') diff.push(`<span class="add">+ namespace: ${ns}</span>`);
+  diff.push(`<span class="del">- replicas: 1</span>`);
+  diff.push(`<span class="add">+ replicas: ${reps}</span>`);
+  if(img!=='nginx:1.27-alpine'){diff.push('<span class="del">- image: nginx:1.27-alpine</span>');diff.push(`<span class="add">+ image: ${img}</span>`);}
+  $('#diff').innerHTML=diff.join('\n');
+  if(ov==='prod'&&reps==='5') S.flags.prod5=true;
+  if(ov==='dev'&&img==='nginx:1.29-alpine'&&reps==='2') S.flags.dev2=true;
+  if($('#base').textContent===BASE) S.flags.base=true;
+  renderRetos();
+}
+function renderRetos(){
+  const r=[['Overlay prod con 5 réplicas y namespace prod.',S.flags.prod5],['Overlay dev con 2 réplicas e imagen 1.29.',S.flags.dev2],['El base sigue con replicas: 1 (no se modifica).',S.flags.base]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+['overlay','reps','img','ns'].forEach(id=>$('#'+id).addEventListener('change',()=>{
+  if(id==='overlay'){ $('#ns').value=$('#overlay').value; if($('#overlay').value==='prod') $('#reps').value='5'; }
+  render();
+}));
+$('#apply').addEventListener('click',render);
+$('#reset').addEventListener('click',inicial);
+inicial();
+</script>
+</body>
+</html>

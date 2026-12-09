@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanban interactivo — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px;max-width:1300px;margin:0 auto;width:100%}
+h2{font-size:1rem;color:var(--gold);letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
+h2 span{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400;font-size:.85rem}
+
+.principios{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:22px}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.84rem}
+.p b{display:block;color:var(--gold);margin-bottom:3px;font-size:.9rem}
+
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+input[type=text]{background:#20242a;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 12px;min-width:230px;font-size:.9rem}
+input[type=text]:focus{outline:none;border-color:var(--gold)}
+select{background:#20242a;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;transition:.2s;font-size:.88rem}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.contador{color:var(--muted);font-size:.85rem;margin-left:auto}
+.contador b{color:var(--gold)}
+
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:900px){.board{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.board{grid-template-columns:1fr}}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:340px;display:flex;flex-direction:column;transition:.25s}
+.col h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.wip{font-size:.72rem;background:#20242a;border:1px solid var(--line);padding:2px 8px;border-radius:999px}
+.wip.holgado{color:var(--ok);border-color:var(--ok)}
+.wip.lleno{color:#fff;background:var(--red);border-color:var(--red)}
+.col.zona{border-style:dashed;border-color:var(--gold);background:#26291f}
+.tareas{flex:1;overflow-y:auto;max-height:56vh}
+.t{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:9px 11px;margin-bottom:8px;cursor:grab;transition:.2s;position:relative}
+.t:hover{transform:translateY(-2px);border-color:var(--gold)}
+.t.drag{opacity:.4;transform:rotate(2deg)}
+.t .tit{font-size:.86rem;font-weight:600;margin-bottom:4px}
+.t .meta{display:flex;gap:8px;align-items:center;font-size:.7rem;color:var(--muted)}
+.tag{padding:1px 8px;border-radius:999px;border:1px solid var(--line)}
+.tag.feature{color:var(--blue);border-color:var(--blue)}
+.tag.bug{color:#ff8f94;border-color:var(--red)}
+.tag.tech{color:var(--gold);border-color:var(--gold)}
+.t .borrar{position:absolute;top:6px;right:8px;cursor:pointer;color:var(--muted);font-size:.8rem}
+.t .borrar:hover{color:var(--red)}
+.col.violada{border-color:var(--red);box-shadow:0 0 0 3px #bb202633}
+.aviso-wip{background:#3a2224;border:1px solid var(--red);border-radius:10px;padding:8px 12px;font-size:.82rem;margin-top:12px;display:none}
+.aviso-wip b{color:#ff8f94}
+.leccion{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.l{font-size:.84rem;color:var(--muted)}
+.l b{color:var(--text);display:block;margin-bottom:2px}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">701.1</span>
+  <h1>Kanban, seguimiento visual de tareas <small>Visualizar el flujo · limitar el WIP · sistema de arrastre — LPI DevOps Tools Engineer</small></h1>
+</header>
+<main>
+
+<section>
+  <h2>Cuatro principios <span>— lo que hace que Kanban funcione</span></h2>
+  <div class="principios">
+    <div class="p"><b>👁 Visualizar el flujo</b>Cada tarjeta es una unidad de trabajo; cada columna, una etapa real del proceso.</div>
+    <div class="p"><b>🚦 Limitar el WIP</b>Trabajo en curso limitado: menos multitarea, menos cuellos de botella.</div>
+    <div class="p"><b>🫱 Gestionar el flujo</b>Las tareas se «tiran» (pull) cuando hay capacidad — no se «empujan».</div>
+    <div class="p"><b>📈 Mejorar continuamente</b>Las métricas del tablero (lead time, cuellos) guían las mejoras del proceso.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Tablero del aula <span>— arrastra las tarjetas entre columnas; respeta los límites WIP</span></h2>
+  <div class="barra">
+    <input type="text" id="nueva" placeholder="Nueva tarea… (Intro o botón)" maxlength="60">
+    <select id="tipo">
+      <option value="feature">⭐ Feature</option>
+      <option value="bug">🐞 Bug</option>
+      <option value="tech">🔧 Técnica</option>
+    </select>
+    <button id="btn-add">+ Añadir</button>
+    <button class="sec" id="btn-demo">Cargar ejemplo</button>
+    <button class="sec" id="btn-reset">↺ Reiniciar</button>
+    <span class="contador">Total <b id="c-total">0</b> · Hechas <b id="c-done">0</b> · En curso <b id="c-wip">0</b></span>
+  </div>
+
+  <div class="board" id="board">
+    <div class="col" data-col="backlog">
+      <h3>📥 Backlog <span class="wip holgado">∞</span></h3><div class="tareas"></div>
+    </div>
+    <div class="col" data-col="hacer">
+      <h3>📅 Para hacer <span class="wip holgado">máx 4</span></h3><div class="tareas"></div>
+    </div>
+    <div class="col" data-col="curso">
+      <h3>⚙️ En curso <span class="wip">máx 2</span></h3><div class="tareas"></div>
+    </div>
+    <div class="col" data-col="hecho">
+      <h3>✅ Hecho <span class="wip holgado">—</span></h3><div class="tareas"></div>
+    </div>
+  </div>
+  <div class="aviso-wip" id="aviso"><b>Límite WIP superado.</b> En Kanban real no podrías mover la tarjeta: termina o bloquea trabajo antes de empezar más. Intenta mover «En curso» con 2 tarjetas ya dentro.</div>
+
+  <div class="leccion">
+    <div class="l"><b>Pull, no push</b>El equipo tira de trabajo solo cuando tiene capacidad: el flujo manda, no el jefe.</div>
+    <div class="l"><b>WIP bajo = entrega más rápida</b>Cuanto menos trabajo en paralelo, menos cambios de contexto y antes llega cada tarjeta a «Hecho».</div>
+    <div class="l"><b>Kanban vs Scrum</b>Kanban no prescribe roles ni sprints: es un flujo continuo con límites. Scrum organiza por iteraciones.</div>
+    <div class="l"><b>Métrica estrella</b>El <i>lead time</i> (tiempo desde que se empieza hasta que se entrega) y el diagrama de flujo acumulado.</div>
+  </div>
+</section>
+
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · 701.1 Desarrollo de software moderno</footer>
+
+<script>
+const WIPS={backlog:Infinity,hacer:4,curso:2,hecho:Infinity};
+let seq=1;
+const state={backlog:[],hacer:[],curso:[],hecho:[]};
+const DEMO=[
+  ['Pipeline CI en verde','tech'],['Login con OAuth2','feature'],['Fuga de memoria en el API','bug'],
+  ['Migración de esquema','tech'],['Docs OpenAPI del endpoint','feature'],['Rate limiting del gateway','tech'],
+  ['Bug CORS en producción','bug'],['Panel de métricas','feature']
+];
+const $=s=>document.querySelector(/^[a-zA-Z][\w-]*$/.test(s)?'#'+s:s);
+
+function crea(titulo,tipo){
+  return {id:seq++,titulo,tipo};
+}
+function tarjeta(t){
+  const el=document.createElement('div');
+  el.className='t';el.draggable=true;el.dataset.id=t.id;
+  const etiqueta={feature:'feature',bug:'bug',tech:'técnica'}[t.tipo];
+  el.innerHTML=`<div class="tit">${t.titulo}</div>
+    <div class="meta"><span class="tag ${t.tipo}">${etiqueta}</span><span>#${String(t.id).padStart(3,'0')}</span></div>
+    <span class="borrar" title="eliminar">✕</span>`;
+  el.querySelector('.borrar').onclick=e=>{e.stopPropagation();quitar(t.id);};
+  el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',t.id);el.classList.add('drag');});
+  el.addEventListener('dragend',()=>el.classList.remove('drag'));
+  return el;
+}
+function quitar(id){
+  for(const c in state){const i=state[c].findIndex(t=>t.id===id);if(i>-1){state[c].splice(i,1);pinta();return;}}
+}
+function pinta(){
+  document.querySelectorAll('.col').forEach(col=>{
+    const clave=col.dataset.col,lista=state[clave],zona=col.querySelector('.tareas');
+    zona.innerHTML='';lista.forEach(t=>zona.appendChild(tarjeta(t)));
+    const chip=col.querySelector('.wip'),max=WIPS[clave];
+    chip.classList.toggle('lleno',lista.length>max);
+    if(max!==Infinity) chip.textContent=`${lista.length}/${max===Infinity?'∞':max}`;
+    // señal visual de columna violada
+    col.classList.toggle('violada',lista.length>max);
+  });
+  $('c-total').textContent=Object.values(state).flat().length;
+  $('c-done').textContent=state.hecho.length;
+  $('c-wip').textContent=state.curso.length;
+  const violado=state.curso.length>WIPS.curso||state.hacer.length>WIPS.hacer;
+  $('aviso').style.display=violado?'block':'none';
+}
+document.querySelectorAll('.col').forEach(col=>{
+  col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('zona');});
+  col.addEventListener('dragleave',()=>col.classList.remove('zona'));
+  col.addEventListener('drop',e=>{
+    e.preventDefault();col.classList.remove('zona');
+    const id=+e.dataTransfer.getData('text/plain');
+    const destino=col.dataset.col;
+    let t=null,origen=null;
+    for(const c in state){const hallada=state[c].find(x=>x.id===id);if(hallada){origen=c;t=hallada;}}
+    if(!t||origen===destino)return pinta();
+    if(state[destino].length>=WIPS[destino]){
+      // límite alcanzado: la tarjeta vuelve a su columna
+      $('aviso').style.display='block';
+      setTimeout(pinta,10);
+      return;
+    }
+    state[origen]=state[origen].filter(x=>x.id!==id);
+    state[destino].push(t);
+    pinta();
+    if(destino==='hecho')$('aviso').style.display='none';
+  });
+});
+function add(){
+  const v=$('nueva').value.trim();if(!v)return;
+  state.backlog.push(crea(v,$('tipo').value));$('nueva').value='';pinta();
+}
+$('btn-add').onclick=add;
+$('nueva').addEventListener('keydown',e=>{if(e.key==='Enter')add();});
+$('btn-demo').onclick=()=>{DEMO.forEach(([n,t])=>state.backlog.push(crea(n,t)));pinta();};
+$('btn-reset').onclick=()=>{for(const c in state)state[c]=[];seq=1;$('aviso').style.display='none';pinta();};
+pinta();
+</script>
+</body>
+</html>

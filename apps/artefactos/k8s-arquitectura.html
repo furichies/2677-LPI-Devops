@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitectura de Kubernetes — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;
+  --blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px;max-width:1340px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
+  padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px}
+.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:12px}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 15px;font-weight:700;cursor:pointer;transition:.2s;font-size:.86rem;font-family:inherit}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.paso{font-family:ui-monospace,Consolas,monospace;font-size:.82rem;color:var(--gold);margin-left:auto}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+#diagrama{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;
+  display:grid;grid-template-columns:160px 1fr 1fr;gap:14px;min-height:480px}
+@media(max-width:980px){#diagrama{grid-template-columns:1fr}
+.zona.cp{grid-column:auto!important;grid-row:auto!important}
+.zona.nodo{grid-column:auto!important;grid-row:auto!important}}
+#aristas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#aristas path{fill:none;stroke-width:2}
+#aristas path.base{stroke:#4a4f55;stroke-dasharray:4 6}
+#aristas path.flecha{stroke:var(--gold);stroke-dasharray:7 5;animation:avanza .8s linear infinite;filter:drop-shadow(0 0 4px #ffc10e66)}
+#aristas path.vieja{stroke:#8a6d1a;opacity:.55;animation:none}
+@keyframes avanza{to{stroke-dashoffset:-12}}
+.zona{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.zona h5{font-size:.68rem;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);text-align:center;margin-bottom:2px}
+.zona.cp{grid-column:2;grid-row:1 / span 2;border-color:var(--gold);background:#26241a}
+.zona.nodo{border-color:var(--blue);background:#16242c}
+.comp{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;cursor:pointer;
+  transition:.2s;font-size:.82rem;font-weight:600;text-align:center;position:relative}
+.comp:hover{transform:translateY(-2px);border-color:var(--gold)}
+.comp.activo{border-color:var(--gold);box-shadow:0 0 0 3px #ffc10e33;background:#2e2b20}
+.comp small{display:block;font-weight:400;font-size:.66rem;color:var(--muted);margin-top:2px}
+.comp .rol{position:absolute;top:-9px;right:8px;font-size:.58rem;background:var(--blue);color:#fff;border-radius:999px;padding:0 7px}
+.comp.apiserver{border-color:var(--gold)}
+.num{position:absolute;z-index:5;background:var(--gold);color:#1d2023;font-weight:800;font-size:.72rem;
+  width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  transform:translate(-50%,-50%);pointer-events:none;animation:aparece .3s ease;box-shadow:0 0 10px #ffc10e88}
+@keyframes aparece{from{transform:translate(-50%,-50%) scale(0)}to{transform:translate(-50%,-50%) scale(1)}}
+.kubectl{grid-column:1;grid-row:1;align-self:start}
+.minis{display:flex;gap:6px;justify-content:center;padding:6px 0}
+.mini{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:#20242a;transition:.4s;position:relative}
+.mini.verde{background:#3fbf7f33;border-color:var(--ok);box-shadow:0 0 8px #3fbf7f55}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;position:sticky;top:14px}
+.info h3{color:var(--gold);font-size:1rem;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.info p{font-size:.84rem;color:var(--muted);line-height:1.55}
+.info .mono{font-family:ui-monospace,Consolas,monospace;color:var(--blue);font-size:.74rem;margin-top:10px;
+  background:#171a1d;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.info .pista-c{font-size:.78rem;color:var(--muted)}
+.canales{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.8rem;color:var(--muted)}
+.c b{display:block;color:var(--blue);margin-bottom:3px;font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
+.leccion{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.l{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.8rem;color:var(--muted)}
+.l b{display:block;color:var(--gold);margin-bottom:3px;font-size:.86rem}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">703.1</span>
+  <h1>Arquitectura de un clúster Kubernetes <small>control plane · nodos de trabajo · el viaje de un kubectl apply — LPI DevOps Tools Engineer 701-200</small></h1>
+</header>
+<main>
+
+<div class="teoria"><b>Todo pasa por el kube-apiserver:</b> ni <code>kubectl</code>, ni el scheduler ni los kubelets hablan nunca directamente con etcd o entre sí.
+Haz clic en un componente para ver su función, o lanza el flujo completo de un <code>kubectl apply</code>.</div>
+
+<div class="barra">
+  <button id="b-flujo">▶ Ver flujo: kubectl apply</button>
+  <button class="sec" id="b-reset">↺ Reiniciar</button>
+  <span class="paso" id="paso">Pulsa el botón para animar el flujo numerado</span>
+</div>
+
+<div class="grid">
+  <div id="diagrama">
+    <svg id="aristas">
+      <defs>
+        <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#FFC10E"></path>
+        </marker>
+        <marker id="punta-base" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#4a4f55"></path>
+        </marker>
+      </defs>
+    </svg>
+
+    <div class="comp kubectl" data-c="kubectl">⌨️ kubectl<small>CLI del administrador</small></div>
+
+    <div class="zona cp">
+      <h5>Plano de control</h5>
+      <div class="comp apiserver" data-c="apiserver">kube-apiserver<span class="rol">API</span><small>puerta única al clúster · :6443</small></div>
+      <div class="comp" data-c="etcd">etcd<small>BBDD clave-valor del estado</small></div>
+      <div class="comp" data-c="scheduler">kube-scheduler<small>asigna pods a nodos</small></div>
+      <div class="comp" data-c="controller">kube-controller-manager<small>bucles de reconciliación</small></div>
+    </div>
+
+    <div class="zona nodo" style="grid-column:3;grid-row:1">
+      <h5>Nodo de trabajo 1 — worker-a</h5>
+      <div class="comp" data-c="kubelet">kubelet<small>agente del nodo</small></div>
+      <div class="comp" data-c="proxy">kube-proxy<small>reglas iptables/IPVS</small></div>
+      <div class="comp" data-c="pods1">pods de worker-a
+        <div class="minis"><span class="mini"></span><span class="mini"></span><span class="mini"></span></div>
+      </div>
+    </div>
+
+    <div class="zona nodo" style="grid-column:3;grid-row:2">
+      <h5>Nodo de trabajo 2 — worker-b</h5>
+      <div class="comp" data-c="kubelet2">kubelet<small>agente del nodo</small></div>
+      <div class="comp" data-c="proxy2">kube-proxy<small>reglas iptables/IPVS</small></div>
+      <div class="comp" data-c="pods2">pods de worker-b
+        <div class="minis"><span class="mini"></span><span class="mini"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info" id="info">
+    <h3>🧭 Explora el clúster</h3>
+    <p class="pista-c">Haz clic en cualquier componente del mapa para ver aquí su función y sus comunicaciones típicas.</p>
+  </div>
+</div>
+
+<div class="canales">
+  <div class="c"><b>:6443 HTTPS</b>Único puerto expuesto: kubectl, kubelets y control plane hablan con el apiserver por TLS mutuo.</div>
+  <div class="c"><b>:2379</b>etcd solo escucha en localhost del plano de control: nadie más que el apiserver le habla.</div>
+  <div class="c"><b>watch</b>Los componentes no son notificados: observan la API (HTTP/2) y reaccionan a los cambios de estado.</div>
+  <div class="c"><b>CRI · CNI</b>Dentro del nodo, el kubelet habla con el runtime (containerd) y con el plugin de red (CNI).</div>
+</div>
+
+<div class="leccion">
+  <div class="l"><b>Una sola fuente de verdad</b>etcd guarda el estado deseado y el real; el apiserver es el único que escribe en él.</div>
+  <div class="l"><b>Todo es watch, no órdenes</b>Los componentes observan la API y actúan: el clúster converge por <i>bucles de control</i>, no por llamadas directas.</div>
+  <div class="l"><b>El scheduler decide, no ejecuta</b>Solo escribe el campo <code>nodeName</code> del pod; quien crea los contenedores es el kubelet.</div>
+  <div class="l"><b>Plano de control aparte</b>En producción, etcd y el plano de control viven fuera de los nodos de trabajo (o como servicio gestionado).</div>
+</div>
+
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · 703.1 Arquitectura de Kubernetes</footer>
+
+<script>
+const $=s=>document.querySelector(/^[a-zA-Z][\w-]*$/.test(s)?'#'+s:s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const INFO={
+  kubectl:['⌨️ kubectl','Cliente de línea de comandos. Traduce tus comandos a llamadas HTTPS (REST + JSON) contra el kube-apiserver, autenticándose con certificados o tokens. Nunca habla con ningún otro componente.','$ kubectl apply -f pod.yaml → POST https://apiserver:6443'],
+  apiserver:['🚪 kube-apiserver','La única puerta de entrada al clúster: autentica, autoriza y valida toda petición antes de persistirla en etcd. Los demás componentes del control plane y los kubelets solo se comunican a través de su API. Es además el hub de los watches.','$ kubectl get --raw /api/v1/pods · puerto 6443'],
+  etcd:['🗄 etcd','Base de datos clave-valor distribuida y consistente que guarda todo el estado del clúster: objetos, secretos y configuración. Solo el apiserver lee y escribe en ella. Sin copias de seguridad de etcd, no hay clúster.','$ ETCDCTL_API=3 etcdctl get /registry/pods --prefix'],
+  scheduler:['⚖️ kube-scheduler','Vigila la API buscando pods recién creados sin nodo asignado. Elige el mejor nodo para cada uno según recursos libres, afinidades, taints y tolerations… y simplemente escribe su decisión (nodeName) en el objeto Pod.','$ kubectl describe pod web | grep Node:'],
+  controller:['🔁 kube-controller-manager','Ejecuta los bucles de reconciliación: compara el estado deseado con el real y corrige. Ahí viven los controladores de Deployment (réplicas), Node, Job, endpoints, etc. Cada controlador solo habla con la API.','$ kubectl get deployment → ReplicaSet → Pods'],
+  kubelet:['🤖 kubelet','Agente presente en cada nodo. Observa la API buscando pods asignados a su nodo y los materializa hablando con el runtime de contenedores (CRI) y configurando la red (CNI). Reporta periódicamente el estado de salud.','$ kubelet --kubeconfig /etc/kubernetes/kubelet.conf'],
+  kubelet2:['🤖 kubelet (worker-b)','Igual que el kubelet de worker-a: materializa los pods asignados a su nodo creando los contenedores vía CRI (containerd) y reportando estado al apiserver.','$ kubectl get pods -o wide -n kube-system | grep worker-b'],
+  proxy:['🧭 kube-proxy','Programa reglas iptables (o IPVS) en el nodo para que el tráfico hacia cada Service (ClusterIP) se reparta entre los pods que lo seleccionan. No gestiona el tráfico de los pods: solo el de los Services.','$ iptables-save | grep KUBE-SVC'],
+  proxy2:['🧭 kube-proxy (worker-b)','Mantiene las reglas de Service actualizadas en worker-b a medida que cambian los endpoints observados en la API.','$ iptables-save | grep KUBE-SVC'],
+  pods1:['📦 pods de worker-a','Unidad mínima de despliegue: uno o varios contenedores que comparten IP, volumen y ciclo de vida. El kubelet local los lanza y vigila; si un contenedor muere, se reinicia según su política.','$ kubectl get pods -o wide'],
+  pods2:['📦 pods de worker-b','Los pods de este nodo también nacen de una decisión del scheduler y del trabajo del kubelet local. Su IP es del rango CNI del nodo.','$ kubectl get pods -o wide']
+};
+const BASE=[['kubectl','apiserver'],['apiserver','etcd'],['apiserver','scheduler'],['apiserver','controller'],
+  ['apiserver','kubelet'],['apiserver','kubelet2'],['kubelet','pods1'],['kubelet2','pods2']];
+const FLUJO=[
+  ['kubectl','apiserver','kubectl apply -f pod.yaml → HTTPS :6443 (autenticación + validación + admisión)','kubectl'],
+  ['apiserver','etcd','El apiserver valida el objeto y lo persiste en etcd: estado deseado registrado.','apiserver'],
+  ['etcd','apiserver','etcd confirma la escritura (consenso Raft).','etcd'],
+  ['scheduler','apiserver','El scheduler (watch) ve un Pod sin nodeName y elige el nodo más apto.','scheduler'],
+  ['apiserver','kubelet','El apiserver registra la asignación; el kubelet de worker-a, que observa la API, ve el Pod.','kubelet'],
+  ['kubelet','pods1','El kubelet llama al runtime (CRI) y a la red (CNI): nacen los contenedores.','pods1'],
+  ['kubelet','apiserver','El kubelet informa del estado: Pod = Running. Bucle de control completado ✓','apiserver']
+];
+let animando=false;
+const NS='http://www.w3.org/2000/svg';
+
+function centro(id){
+  const d=$('#diagrama').getBoundingClientRect();
+  const r=document.querySelector('[data-c="'+id+'"]').getBoundingClientRect();
+  return{x:r.left-d.left+r.width/2,y:r.top-d.top+r.height/2};
+}
+function trazo(svg,a,b,cls){
+  const p1=centro(a),p2=centro(b);
+  const dx=p2.x-p1.x,dy=p2.y-p1.y;
+  const sep=Math.max(Math.abs(dx),Math.abs(dy));
+  const curva=Math.min(60,sep*.28);
+  const mx=(p1.x+p2.x)/2+(dx===0?curva:0),my=(p1.y+p2.y)/2-(dy===0?curva:0);
+  const p=document.createElementNS(NS,'path');
+  p.setAttribute('d','M'+p1.x+' '+p1.y+' Q'+mx+' '+my+' '+p2.x+' '+p2.y);
+  p.setAttribute('class',cls);
+  p.setAttribute('marker-end','url(#'+(cls==='base'?'punta-base':'punta')+')');
+  svg.appendChild(p);
+  return p;
+}
+function base(){
+  const svg=$('#aristas');
+  svg.querySelectorAll('path').forEach(p=>p.remove());
+  BASE.forEach(([a,b])=>trazo(svg,a,b,'base'));
+  quitaNums();
+}
+function quitaNums(){document.querySelectorAll('#diagrama .num').forEach(n=>n.remove());}
+function resalta(id){const el=document.querySelector('[data-c="'+id+'"]');
+  el.classList.add('activo');setTimeout(()=>el.classList.remove('activo'),1400);}
+function marca(id){const el=document.querySelector('[data-c="'+id+'"]').getBoundingClientRect();
+  const d=$('#diagrama').getBoundingClientRect();
+  const n=document.createElement('span');n.className='num';n.textContent=document.querySelectorAll('#diagrama .num').length+1;
+  n.style.left=(el.left-d.left+el.width-10)+'px';n.style.top=(el.top-d.top)+'px';
+  $('#diagrama').appendChild(n);}
+
+async function flujo(){
+  if(animando)return;animando=true;
+  $('b-flujo').disabled=true;base();
+  document.querySelectorAll('.mini').forEach(m=>m.classList.remove('verde'));
+  const svg=$('#aristas');
+  for(let i=0;i<FLUJO.length;i++){
+    const [a,b,txt]=FLUJO[i];
+    svg.querySelectorAll('path.flecha').forEach(p=>p.setAttribute('class','vieja'));
+    const p=trazo(svg,a,b,'flecha');
+    marca(b);resalta(b);
+    $('paso').textContent=txt;
+    if(i===5)document.querySelectorAll('[data-c="pods1"] .mini').forEach(m=>setTimeout(()=>m.classList.add('verde'),600));
+    await sleep(1700);
+  }
+  $('paso').textContent='✅ kubectl apply completado: el estado deseado vive en etcd y los pods corren en worker-a.';
+  animando=false;$('b-flujo').disabled=false;
+}
+document.querySelectorAll('.comp').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const k=el.dataset.c,[tit,cuerpo,cmd]=INFO[k];
+    $('#info').innerHTML='<h3>'+tit+'</h3><p>'+cuerpo+'</p><div class="mono">'+cmd+'</div>'+
+      '<p class="pista-c" style="margin-top:10px">Pulsa «Ver flujo: kubectl apply» para ver la coreografía completa numerada.</p>';
+    const svg=$('#aristas');
+    svg.querySelectorAll('path.flecha,path.vieja').forEach(p=>p.remove());
+    const pares=BASE.filter(([a,b])=>a===k||b===k);
+    pares.forEach(([a,b])=>{const p=trazo(svg,a,b,'flecha');setTimeout(()=>p.remove(),2600);});
+  });
+});
+$('b-flujo').onclick=flujo;
+$('b-reset').onclick=()=>{if(animando)return;base();
+  document.querySelectorAll('.mini').forEach(m=>m.classList.remove('verde'));
+  document.querySelectorAll('path.flecha,path.vieja').forEach(p=>p.remove());
+  $('#info').innerHTML='<h3>🧭 Explora el clúster</h3><p class="pista-c">Haz clic en cualquier componente del mapa para ver aquí su función y sus comunicaciones típicas.</p>';
+  $('paso').textContent='Pulsa el botón para animar el flujo numerado';};
+window.addEventListener('resize',()=>{if(!animando)base();});
+base();
+</script>
+</body>
+</html>

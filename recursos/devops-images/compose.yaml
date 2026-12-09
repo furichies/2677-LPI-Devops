@@ -1,0 +1,119 @@
+name: devops-demo
+
+x-app: &app
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - demo
+
+services:
+  catalog:
+    <<: *app
+    build:
+      context: .
+      target: catalog
+    image: ${IMAGE_PREFIX:-quay.io/ricardo_instructor_formacion/devops}:catalog-${VERSION:-1.0.1}
+    environment:
+      SERVICE_NAME: catalog
+      APP_VERSION: ${VERSION:-1.0.1}
+      PORT: "8000"
+      LOG_LEVEL: INFO
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 8s
+
+  orders:
+    <<: *app
+    build:
+      context: .
+      target: orders
+    image: ${IMAGE_PREFIX:-quay.io/ricardo_instructor_formacion/devops}:orders-${VERSION:-1.0.1}
+    environment:
+      SERVICE_NAME: orders
+      APP_VERSION: ${VERSION:-1.0.1}
+      PORT: "8000"
+      LOG_LEVEL: INFO
+      CATALOG_URL: http://catalog:8000
+    ports:
+      - "8002:8000"
+    depends_on:
+      catalog:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 8s
+
+  web:
+    <<: *app
+    build:
+      context: .
+      target: web
+    image: ${IMAGE_PREFIX:-quay.io/ricardo_instructor_formacion/devops}:web-${VERSION:-1.0.1}
+    environment:
+      SERVICE_NAME: web
+      APP_VERSION: ${VERSION:-1.0.1}
+      PORT: "8080"
+      LOG_LEVEL: INFO
+      CATALOG_URL: http://catalog:8000
+      ORDERS_URL: http://orders:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      catalog:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 8s
+
+  api-demo:
+    <<: *app
+    build:
+      context: .
+      target: api-demo
+    image: ${IMAGE_PREFIX:-quay.io/ricardo_instructor_formacion/devops}:api-demo-${VERSION:-1.0.1}
+    environment:
+      SERVICE_NAME: api-demo
+      APP_VERSION: ${VERSION:-1.0.1}
+      PORT: "8000"
+      LOG_LEVEL: INFO
+    ports:
+      - "8003:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 8s
+
+  curl-demo:
+    image: curlimages/curl:8.10.1
+    profiles: ["demo"]
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - demo
+    command:
+      - "-fsS"
+      - "http://catalog:8000/productos"
+
+networks:
+  demo:
+    name: devops-demo

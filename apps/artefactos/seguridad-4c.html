@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguridad 4C — LPI DevOps 701-200</title>
+<style>
+:root{
+  --gold:#FFC10E; --dark:#1d2023; --panel:#26292d; --panel2:#2f3338;
+  --blue:#0089CA; --red:#BB2026; --ok:#3fbf7f; --text:#eceae4; --muted:#9aa0a6; --line:#3a3e43;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;background:radial-gradient(1200px 500px at 50% -10%, #262a2e 0%, var(--dark) 60%);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);background:#1d202380;backdrop-filter:blur(4px)}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem;letter-spacing:.4px}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:22px 26px;max-width:1240px;margin:0 auto;width:100%}
+h2{font-size:1rem;color:var(--gold);letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
+h2 span{color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400;font-size:.85rem}
+section{margin-bottom:24px}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 16px;font-size:.9rem;color:var(--muted)}
+.teoria b{color:var(--text)}
+button{background:var(--gold);color:#1d2023;border:none;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;transition:.2s;font-size:.88rem;font-family:inherit}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.sec{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.layout{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+@media (max-width:920px){.layout{grid-template-columns:1fr}}
+/* --- anillos 4C --- */
+.anillos{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.capa{border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;transition:.25s}
+.capa .capa{margin-top:10px}
+.capa .cab{display:flex;align-items:center;gap:8px}
+.capa .cab b{font-size:.95rem}
+.capa .cab i{font-style:normal;color:var(--muted);font-size:.72rem}
+.capa:hover{border-color:var(--gold)}
+.capa.sel{border-color:var(--gold);box-shadow:0 0 0 3px #ffc10e22}
+.capa.flash-ok{border-color:var(--ok);box-shadow:0 0 0 4px #3fbf7f44}
+.capa.flash-bad{border-color:var(--red);box-shadow:0 0 0 4px #bb202644}
+.l1{background:#292416;border-color:#8a6d1f}
+.l2{background:#1b2731;border-color:#1f5e86}
+.l3{background:#182a22;border-color:#2e7d5b}
+.l4{background:#221d2b;border-color:#5f4a8a}
+.nucleo{font-family:ui-monospace,Consolas,monospace;font-size:.75rem;color:var(--muted);background:#141619;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin-top:10px}
+.mini-def{margin-left:auto;font-size:.68rem;color:var(--muted);background:#141619;border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.mini-def.full{color:var(--ok);border-color:#3fbf7f66}
+/* --- panel lateral --- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h3{color:var(--gold);font-size:1.05rem}
+.panel .rolx{color:var(--muted);font-size:.8rem;margin:2px 0 10px}
+.sub{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px}
+.amenaza{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#20242a;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:.84rem}
+.amenaza small{display:block;color:var(--muted);font-size:.72rem}
+.pill{font-size:.68rem;padding:3px 8px;border-radius:999px;white-space:nowrap;font-weight:700}
+.pill.ok{background:#3fbf7f22;color:var(--ok)}
+.pill.mal{background:#bb202622;color:#ff8a8f}
+.defensa{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;margin-bottom:6px;font-size:.84rem}
+.tgl{position:relative;display:inline-block;width:38px;height:20px;flex:none}
+.tgl input{opacity:0;width:0;height:0;position:absolute}
+.tgl span{position:absolute;inset:0;background:#43484e;border-radius:999px;transition:.2s;cursor:pointer}
+.tgl span::before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.tgl input:checked+span{background:var(--ok)}
+.tgl input:checked+span::before{transform:translateX(18px)}
+/* --- simulador --- */
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.seg-t{padding:0 10px;font-size:.75rem;color:var(--muted);background:#20242a;display:flex;align-items:center}
+.seg button{border-radius:0;background:var(--panel2);color:var(--text);font-size:.76rem;padding:8px 10px;border-left:1px solid var(--line);font-weight:600}
+.seg button:hover{transform:none}
+.seg button.activo{background:var(--gold);color:#1d2023}
+.consola{background:#141619;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-family:ui-monospace,Consolas,monospace;font-size:.8rem;min-height:180px}
+.linea{padding:2.5px 0;animation:entra .3s}
+.linea .cap{color:var(--blue);font-weight:700}
+.linea.dim{color:var(--muted)}
+.linea .bien{color:var(--ok)}
+.linea .mal{color:#ff8a8f}
+.linea .crit{color:var(--gold)}
+@keyframes entra{from{opacity:0;transform:translateX(-6px)}}
+.veredicto{margin-top:12px;border-radius:10px;padding:11px 14px;font-size:.9rem;border:1px dashed var(--line);color:var(--muted)}
+.veredicto.ok{background:#3fbf7f15;border-color:var(--ok);color:var(--text)}
+.veredicto.mal{background:#bb202615;border-color:var(--red);color:var(--text)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="chip">704.1</span>
+  <h1>Matriz de seguridad 4C <small>Code → Container → Cluster → Cloud · defensa en profundidad · LPI DevOps 701-200</small></h1>
+</header>
+<main>
+
+<section class="teoria"><b>Defensa en profundidad:</b> si una capa cae, la siguiente debe frenar el ataque. Pulsa cada capa, activa sus defensas, decide dónde viven los secretos… y lanza el ataque simulado.</section>
+
+<section>
+  <h2>Las cuatro capas <span>— pulsa un anillo para ver amenazas y defensas</span></h2>
+  <div class="layout">
+    <div class="anillos">
+      <div class="capa l4" data-cap="cloud">
+        <div class="cab"><b>☁️ Cloud</b><i>perímetro, red, IAM</i><span class="mini-def" data-md="cloud"></span></div>
+        <div class="capa l3" data-cap="cluster">
+          <div class="cab"><b>☸️ Cluster</b><i>orquestador, RBAC, red</i><span class="mini-def" data-md="cluster"></span></div>
+          <div class="capa l2" data-cap="container">
+            <div class="cab"><b>📦 Container</b><i>imagen y runtime</i><span class="mini-def" data-md="container"></span></div>
+            <div class="capa l1" data-cap="code">
+              <div class="cab"><b>⌨️ Code</b><i>código y secretos</i><span class="mini-def" data-md="code"></span></div>
+              <div class="nucleo">app.py · requirements.txt · Dockerfile · .env</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="panel" id="panel"></aside>
+  </div>
+</section>
+
+<section>
+  <h2>Ataque simulado <span>— recorre las capas de dentro hacia fuera</span></h2>
+  <div class="sim">
+    <div class="barra">
+      <button id="btn-atacar">☠ Lanzar ataque</button>
+      <button class="sec" id="btn-reset">↺ Reiniciar</button>
+      <div class="seg" id="seg-secreto">
+        <span class="seg-t">Secretos:</span>
+        <button data-v="vault" class="activo">🔐 En Vault</button>
+        <button data-v="codigo">📄 En el código</button>
+      </div>
+    </div>
+    <div class="consola" id="consola"></div>
+    <div class="veredicto" id="veredicto"></div>
+  </div>
+</section>
+
+</main>
+<footer>Artefacto didáctico de aula · apoyo al instructor · no oficial LPI · 704.1 Seguridad en el ciclo DevOps</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const CAPAS={
+ code:{n:'Code',icono:'⌨️',rol:'Código fuente, dependencias y secretos de la aplicación',
+  amenazas:[
+   {t:'Inyección SQL',d:'Entrada sin sanear llega directamente a la base de datos',def:'sast'},
+   {t:'XSS almacenado',d:'Script malicioso guardado y servido a otros usuarios',def:'sast'},
+   {t:'Secretos commiteados',d:'API keys y contraseñas en claro dentro del repositorio',secreto:true}
+  ],
+  defensas:[{id:'sast',n:'SAST + escáner de dependencias'}]},
+ container:{n:'Container',icono:'📦',rol:'Imágenes, registry y runtime del contenedor',
+  amenazas:[
+   {t:'Imagen base con CVE',d:'Librería vulnerable empaquetada dentro de la imagen',def:'scan'},
+   {t:'Imagen sin firmar',d:'Cualquiera puede publicar una imagen suplantada',def:'firma'},
+   {t:'Contenedor como root',d:'Un escape termina con privilegios en el nodo',def:'hard'}
+  ],
+  defensas:[{id:'scan',n:'Escáner de imágenes (CVE)'},{id:'firma',n:'Firma + admisión (Cosign)'},{id:'hard',n:'Usuario no root + FS read-only'}]},
+ cluster:{n:'Cluster',icono:'☸️',rol:'Orquestador: permisos, políticas y red del clúster',
+  amenazas:[
+   {t:'RBAC demasiado amplio',d:'Cuentas con cluster-admin «por si acaso»',def:'rbac'},
+   {t:'Pod privilegiado',d:'privileged: true monta el nodo entero',def:'psa'},
+   {t:'Movimiento lateral',d:'Un pod comprometido alcanza al resto de pods',def:'netpol'}
+  ],
+  defensas:[{id:'rbac',n:'RBAC de mínimo privilegio'},{id:'psa',n:'PodSecurity Admission'},{id:'netpol',n:'NetworkPolicy por namespace'}]},
+ cloud:{n:'Cloud',icono:'☁️',rol:'Red, identidad y perímetro del proveedor',
+  amenazas:[
+   {t:'Puerto abierto a Internet',d:'3306 expuesto a 0.0.0.0/0',def:'fw'},
+   {t:'Consola sin MFA',d:'Una credencial robada da control total',def:'iam'},
+   {t:'Tráfico sin cifrar',d:'Datos legibles entre servicios y hacia fuera',def:'tls'}
+  ],
+  defensas:[{id:'fw',n:'Firewall / security groups'},{id:'iam',n:'IAM + MFA'},{id:'tls',n:'TLS / mTLS'}]}
+};
+const DEF_NOMBRE={};
+Object.values(CAPAS).forEach(c=>c.defensas.forEach(d=>DEF_NOMBRE[d.id]=d.n));
+const DEFECTO={sast:true,scan:true,firma:false,hard:true,rbac:false,psa:true,netpol:false,fw:true,iam:true,tls:true};
+let estado={...DEFECTO},modo='vault',capaSel='code',simToken=0;
+const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+
+function pintaPanel(){
+ const cap=CAPAS[capaSel];
+ const amen=cap.amenazas.map(a=>{
+  let pill;
+  if(a.secreto) pill=modo==='vault'?'<span class="pill ok">🔐 en Vault</span>':'<span class="pill mal">💥 en claro</span>';
+  else pill=estado[a.def]?'<span class="pill ok">🛡 cubierta</span>':'<span class="pill mal">⚠ sin defensa</span>';
+  return `<div class="amenaza"><div>${a.t}<small>${a.d}</small></div>${pill}</div>`;
+ }).join('');
+ const defs=cap.defensas.map(d=>`<div class="defensa"><span>${d.n}</span><label class="tgl"><input type="checkbox" data-def="${d.id}" ${estado[d.id]?'checked':''}><span></span></label></div>`).join('');
+ $('panel').innerHTML=`<h3>${cap.icono} ${cap.n}</h3><div class="rolx">${cap.rol}</div>
+  <div class="sub">Amenazas típicas</div>${amen}<div class="sub">Defensas de esta capa</div>${defs}`;
+ $('panel').querySelectorAll('input[data-def]').forEach(i=>{
+  i.addEventListener('change',()=>{estado[i.dataset.def]=i.checked;pintaMinis();pintaPanel();});
+ });
+}
+function pintaMinis(){
+ for(const cid in CAPAS){
+  const c=CAPAS[cid],on=c.defensas.filter(d=>estado[d.id]).length;
+  const el=document.querySelector(`[data-md="${cid}"]`);
+  el.textContent=`🛡 ${on}/${c.defensas.length}`;
+  el.classList.toggle('full',on===c.defensas.length);
+ }
+}
+document.querySelectorAll('.capa').forEach(el=>{
+ el.addEventListener('click',e=>{
+  e.stopPropagation();capaSel=el.dataset.cap;
+  document.querySelectorAll('.capa').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');pintaPanel();
+ });
+});
+document.querySelectorAll('#seg-secreto button').forEach(b=>{
+ b.addEventListener('click',()=>{
+  modo=b.dataset.v;
+  document.querySelectorAll('#seg-secreto button').forEach(x=>x.classList.toggle('activo',x===b));
+  pintaPanel();
+ });
+});
+
+async function atacar(){
+ const tk=++simToken;
+ $('btn-atacar').disabled=true;
+ const cons=$('consola');cons.innerHTML='';
+ document.querySelectorAll('.capa').forEach(c=>c.classList.remove('flash-ok','flash-bad'));
+ const ver=$('veredicto');ver.className='veredicto';ver.textContent='Ataque en curso: entra por la capa Code…';
+ let atravesadas=0,critico=false,detalle=[];
+ for(const cid of ['code','container','cluster','cloud']){
+  const cap=CAPAS[cid];
+  const el=document.querySelector(`.capa[data-cap="${cid}"]`);
+  let mala=false;
+  for(const a of cap.amenazas){
+   let res,cls;
+   if(a.secreto){
+    if(modo==='codigo'){res='expuestos · viven en el repo';cls='crit';critico=true;mala=true;atravesadas++;}
+    else{res='bloqueados · gestionados por Vault';cls='bien';}
+   }else if(estado[a.def]){res=`detectada · ${DEF_NOMBRE[a.def]}`;cls='bien';}
+   else{res='atravesada · sin defensa activa';cls='mal';atravesadas++;mala=true;detalle.push(a.t);}
+   cons.insertAdjacentHTML('beforeend',`<div class="linea"><span class="cap">[${cap.n}]</span> ${a.t} → <b class="${cls}">${res}</b></div>`);
+   await esperar(430);if(tk!==simToken)return;
+  }
+  el.classList.add(mala?'flash-bad':'flash-ok');
+  await esperar(180);if(tk!==simToken)return;
+ }
+ if(critico){
+  ver.className='veredicto mal';
+  ver.innerHTML=`☠ <b>Veredicto: secreto expuesto.</b> Con las credenciales en el código, el atacante las lee sin tocar ninguna capa. Cambia el toggle a «En Vault» y repite. ${atravesadas>1?`Además, ${atravesadas-1} amenaza(s) más atravesaron la matriz.`:''}`;
+ }else if(atravesadas){
+  ver.className='veredicto mal';
+  ver.innerHTML=`☠ <b>Veredicto: ${atravesadas} amenaza(s) atravesaron la matriz</b> (${detalle.join(', ')}). Activa las defensas que faltan y vuelve a atacar.`;
+ }else{
+  ver.className='veredicto ok';
+  ver.innerHTML='🛡 <b>Veredicto: ataque contenido.</b> Las cuatro capas detectaron y frenaron todas las amenazas: defensa en profundidad funcionando.';
+ }
+ $('btn-atacar').disabled=false;
+}
+$('btn-atacar').addEventListener('click',atacar);
+$('btn-reset').addEventListener('click',reset);
+function reset(){
+ simToken++;estado={...DEFECTO};modo='vault';capaSel='code';
+ document.querySelectorAll('#seg-secreto button').forEach(x=>x.classList.toggle('activo',x.dataset.v==='vault'));
+ document.querySelectorAll('.capa').forEach(x=>x.classList.remove('flash-ok','flash-bad','sel'));
+ document.querySelector('.capa[data-cap="code"]').classList.add('sel');
+ $('consola').innerHTML='<div class="linea dim">// La consola mostrará aquí el recorrido del ataque, capa a capa…</div>';
+ const ver=$('veredicto');ver.className='veredicto';
+ ver.textContent='Configura las defensas de cada capa y lanza el ataque.';
+ $('btn-atacar').disabled=false;
+ pintaMinis();pintaPanel();
+}
+reset();
+</script>
+</body>
+</html>

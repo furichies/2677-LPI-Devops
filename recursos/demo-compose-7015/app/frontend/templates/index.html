@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>701.5 · Composición de software — demo 3 servicios</title>
+<style>
+  :root {
+    --gold: #FFC10E;
+    --charcoal: #292C2B;
+    --blue: #0089CA;
+    --red: #BB2026;
+    --green: #1B7F4B;
+    --amber: #B26A00;
+    --paper: #F5F5F3;
+    --line: #DDDCD7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--paper);
+    color: var(--charcoal);
+    line-height: 1.45;
+  }
+  header {
+    background: var(--charcoal);
+    color: #fff;
+    padding: 18px 24px;
+    border-bottom: 4px solid var(--gold);
+  }
+  header h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  header p { margin: 4px 0 0; font-size: 13px; color: #C9C8C2; }
+  main { max-width: 1040px; margin: 0 auto; padding: 22px 20px 48px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; margin: 28px 0 10px; color: #55534C; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .arch { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .node {
+    flex: 1 1 200px;
+    border: 2px solid var(--blue);
+    border-radius: 8px;
+    padding: 12px;
+    background: #F7FBFE;
+  }
+  .node strong { display: block; font-size: 15px; }
+  .node small { color: #666; display: block; margin-top: 4px; font-size: 12px; }
+  .node.mw { border-color: var(--gold); background: #FFFBEF; }
+  .node.db { border-color: var(--charcoal); background: #F4F4F2; }
+  .arrow { align-self: center; font-size: 12px; color: #6B6961; text-align: center; min-width: 74px; }
+  .arrow b { display: block; font-size: 16px; color: var(--red); }
+  .flow { margin-top: 10px; font-size: 12.5px; color: #6B6961; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 9px 10px; border: 1px solid #C9C8C2; border-radius: 6px; font-size: 14px;
+  }
+  button {
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    border-radius: 6px; border: 1px solid transparent; padding: 9px 14px;
+  }
+  .primary { background: var(--charcoal); color: #fff; }
+  .primary:hover { background: #3B3E3C; }
+  .secondary { background: #fff; color: var(--charcoal); border-color: #B9B8B2; }
+  .secondary:hover { border-color: var(--charcoal); }
+  .danger { background: #fff; color: var(--red); border-color: #E3B6B8; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .msg { border-radius: 8px; padding: 11px 14px; font-size: 14px; margin: 14px 0; border-left: 4px solid; }
+  .msg.ok { background: #EDF7F1; border-color: var(--green); }
+  .msg.error { background: #FBEDEE; border-color: var(--red); }
+  .msg.info { background: #EEF6FB; border-color: var(--blue); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #ECEBE6; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #77756D; }
+  td.num, th.num { text-align: right; }
+  .trace { list-style: none; margin: 0; padding: 0; }
+  .trace li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px dashed #E3E2DC; }
+  .trace li:last-child { border-bottom: 0; }
+  .step { width: 24px; height: 24px; border-radius: 50%; background: var(--charcoal); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .trace .svc { font-weight: 650; font-size: 13.5px; }
+  .trace .meta { font-size: 12px; color: #6B6961; }
+  .pill { font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .pill.ok { background: #E3F2E9; color: var(--green); }
+  .pill.warn { background: #FBF0DC; color: var(--amber); }
+  .pill.err { background: #F7DCDE; color: var(--red); }
+  .empty { color: #77756D; font-size: 13.5px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: #F1F0EC; padding: 1px 5px; border-radius: 4px; }
+  .note { font-size: 12px; color: #77756D; margin-top: 10px; }
+  .badge { display: inline-block; background: var(--gold); color: #2E2A17; font-size: 11px; font-weight: 800; letter-spacing: .05em; padding: 2px 7px; border-radius: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<header>
+  <h1>701.5 · Composición de software <span class="badge">DEMO</span></h1>
+  <p>Tres servicios en contenedores: frontend · middleware · backend (con SQLite en <code>/tmp</code>)</p>
+</header>
+
+<main>
+
+  <h2>Arquitectura en ejecución</h2>
+  <div class="card">
+    <div class="arch">
+      <div class="node">
+        <strong>frontend</strong>
+        <small>Flask · puerto 8080<br>interfaz de usuario</small>
+      </div>
+      <div class="arrow"><b>1</b> login / token</div>
+      <div class="node mw">
+        <strong>middleware</strong>
+        <small>Flask · puerto 8000<br>autenticación y token</small>
+      </div>
+    </div>
+    <div class="arch" style="margin-top:10px">
+      <div class="node">
+        <strong>frontend</strong>
+        <small>pide los datos</small>
+      </div>
+      <div class="arrow"><b>2</b> Bearer</div>
+      <div class="node db">
+        <strong>backend + SQLite</strong>
+        <small>Flask · puerto 8000<br>datos en <code>/tmp/app.db</code></small>
+      </div>
+      <div class="arrow"><b>3</b> introspección</div>
+      <div class="node mw">
+        <strong>middleware</strong>
+        <small>¿el token sigue activo?</small>
+      </div>
+    </div>
+    <p class="flow">
+      El frontend nunca habla con la base de datos: pide el token al middleware y consulta al
+      backend, que a su vez valida ese token contra el middleware. Tres servicios, tres
+      responsabilidades.
+    </p>
+  </div>
+
+  {% if message %}
+    <div class="msg {{ message_kind }}">{{ message }}</div>
+  {% endif %}
+
+  <div class="grid">
+    <div>
+      <h2>{% if user %}Sesión y acciones{% else %}Autenticación{% endif %}</h2>
+      <div class="card">
+        {% if user %}
+          <p style="margin-top:0">Sesión iniciada como <strong>{{ user }}</strong>.</p>
+          <p class="note">El token vive en la sesión de Flask; el middleware no guarda sesiones.</p>
+          <form method="post" action="/query" style="display:inline">
+            <button class="primary" type="submit">Consultar BD</button>
+          </form>
+          <form method="post" action="/add" style="display:inline">
+            <button class="secondary" type="submit">Añadir fila</button>
+          </form>
+          <form method="post" action="/logout" style="display:inline">
+            <button class="danger" type="submit">Salir</button>
+          </form>
+        {% else %}
+          <form method="post" action="/login">
+            <label for="username">Usuario</label>
+            <input id="username" name="username" type="text" value="student" autocomplete="username">
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" value="student" autocomplete="current-password">
+            <div class="actions">
+              <button class="primary" type="submit">Entrar en el middleware</button>
+            </div>
+          </form>
+          <p class="note">Credenciales de la demo: <code>student</code> / <code>student</code>.
+            Se crean al arrancar el middleware y no dependen del backend.</p>
+        {% endif %}
+      </div>
+
+      <h2>Servicios y configuración</h2>
+      <div class="card">
+        <table>
+          <tr><th>Servicio</th><th>URL interna</th></tr>
+          <tr><td>middleware</td><td><code>{{ urls.middleware }}</code></td></tr>
+          <tr><td>backend</td><td><code>{{ urls.backend }}</code></td></tr>
+        </table>
+        <p class="note">Los nombres <code>middleware</code> y <code>backend</code> los resuelve la red
+          de Compose; no hay IPs fijas ni un bus central.</p>
+      </div>
+    </div>
+
+    <div>
+      <h2>Datos devueltos por el backend</h2>
+      <div class="card">
+        {% if products is not none %}
+          <table>
+            <tr><th>ID</th><th>Producto</th><th class="num">Precio</th><th>Creado</th></tr>
+            {% for p in products %}
+              <tr>
+                <td>{{ p.id }}</td>
+                <td>{{ p.name }}</td>
+                <td class="num">{{ "%.2f"|format(p.price) }} €</td>
+                <td>{{ p.created_at }}</td>
+              </tr>
+            {% endfor %}
+          </table>
+          <p class="note">
+            {{ count }} filas · motor <code>{{ db_info.engine }}</code> ·
+            ruta <code>{{ db_info.path }}</code> ·
+            {% if db_info.persistente %}con volumen{% else %}sin volumen (tmpfs){% endif %}
+          </p>
+        {% elif user %}
+          <p class="empty">Pulsa «Consultar BD» para pedir los datos al backend.</p>
+        {% else %}
+          <p class="empty">Autentícate para poder consultar la base de datos.</p>
+        {% endif %}
+      </div>
+
+      <h2>Panel de trazas</h2>
+      <div class="card">
+        {% if trace %}
+          <ul class="trace">
+            {% for step in trace %}
+              {% set s = step.status %}
+              {% if s == 'ERR' or (s is number and s >= 500) %}
+                {% set cls = 'err' %}
+              {% elif s is number and s >= 400 %}
+                {% set cls = 'warn' %}
+              {% else %}
+                {% set cls = 'ok' %}
+              {% endif %}
+              <li>
+                <span class="step">{{ step.step }}</span>
+                <span>
+                  <span class="svc">{{ step.service }}</span>
+                  <span class="meta"> · <code>{{ step.method }}</code>
+                    {% if step.user %} · usuario {{ step.user }}{% endif %}</span>
+                  <span class="meta" style="display:block">{{ step.note }}</span>
+                </span>
+                <span class="pill {{ cls }}">{{ s }} · {{ step.ms }} ms</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty">Cada acción mostrará aquí las llamadas HTTP entre servicios.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <p class="note" style="margin-top:26px">
+    Datos en SQLite sobre <code>/tmp</code> (tmpfs): al reiniciar el backend se vuelve a la semilla.
+    No hay volumen persistente a propósito.
+  </p>
+</main>
+</body>
+</html>

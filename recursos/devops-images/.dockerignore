@@ -1,0 +1,17 @@
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.venv
+venv
+docs
+k8s
+observability
+scripts
+compose*.yaml
+Makefile
+README.md
+LICENSE
+.env
+.env.*

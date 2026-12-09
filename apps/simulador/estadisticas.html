@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estadísticas · Simulador LPI DevOps 701-200</title>
+<script src="vendor/tailwind.js"></script>
+<style>
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f1f5f9}
+  .gradient-text{background:linear-gradient(120deg,#0e7490 0%,#155e75 45%,#7c3aed 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .bar{transition:width .5s ease}
+</style>
+</head>
+<body class="min-h-screen text-slate-900">
+<nav class="bg-white shadow-sm sticky top-0 z-40 border-b border-slate-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
+    <a href="index.html" class="flex items-center gap-3">
+      <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-700 to-violet-700 text-white font-black">D</span>
+      <span class="text-lg font-bold gradient-text">LPI DevOps · 701-200</span>
+    </a>
+    <div class="flex gap-1 sm:gap-2 text-sm font-medium">
+      <a href="index.html" class="px-3 py-2 rounded-lg hover:bg-slate-100">Inicio</a>
+      <a href="estadisticas.html" class="px-3 py-2 rounded-lg bg-cyan-50 text-cyan-800">Estadísticas</a>
+      <a href="recursos.html" class="px-3 py-2 rounded-lg hover:bg-slate-100">Recursos</a>
+    </div>
+  </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <div class="mb-8">
+    <h1 class="text-3xl font-black gradient-text">Tu progreso</h1>
+    <p class="text-slate-500 mt-1">Datos guardados en este navegador (localStorage). No se envía nada a ningún servidor.</p>
+  </div>
+
+  <div id="emptyState" class="hidden bg-white border border-slate-200 rounded-2xl p-10 text-center">
+    <div class="text-5xl mb-4">📊</div>
+    <h2 class="text-xl font-bold mb-2">Todavía no hay resultados</h2>
+    <p class="text-slate-500 mb-6">Completa un simulacro para ver tu puntuación, el detalle por sección y el histórico.</p>
+    <a href="index.html" class="inline-block bg-gradient-to-r from-cyan-700 to-violet-700 text-white px-6 py-3 rounded-xl font-semibold">Empezar un test</a>
+  </div>
+
+  <div id="statsContent" class="hidden">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><p class="text-xs font-medium text-slate-500">Mejor puntuación</p><p class="text-3xl font-black text-cyan-700" id="bestScore">0%</p></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><p class="text-xs font-medium text-slate-500">Tests completados</p><p class="text-3xl font-black" id="testsCompleted">0</p></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><p class="text-xs font-medium text-slate-500">Media de aciertos</p><p class="text-3xl font-black" id="avgScore">0%</p></div>
+      <div class="bg-white border border-slate-200 rounded-xl p-5"><p class="text-xs font-medium text-slate-500">Racha ≥ 70%</p><p class="text-3xl font-black text-violet-700" id="streak">0</p></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-6 mb-8">
+      <div class="bg-white border border-slate-200 rounded-2xl p-6">
+        <h2 class="text-lg font-bold mb-1">Rendimiento por sección</h2>
+        <p class="text-sm text-slate-500 mb-5">Acumulado de todas las preguntas respondidas.</p>
+        <div id="sectionStats" class="space-y-3"></div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-6">
+        <h2 class="text-lg font-bold mb-1">Preguntas falladas</h2>
+        <p class="text-sm text-slate-500 mb-4">Se guardan para el modo «Repaso de fallos». Una pregunta sale de la lista cuando la aciertas.</p>
+        <p class="text-4xl font-black text-rose-600 mb-4"><span id="wrongTotal">0</span> <span class="text-base font-medium text-slate-500">pendientes</span></p>
+        <div class="flex flex-wrap gap-2">
+          <a href="index.html" class="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-2 rounded-lg font-semibold hover:bg-rose-100">Repasar fallos</a>
+          <button id="clearWrong" class="bg-white border border-slate-300 px-4 py-2 rounded-lg font-semibold hover:bg-slate-50">Vaciar lista</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-2xl p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-lg font-bold">Histórico de tests</h2>
+        <button id="clearStats" class="text-sm text-rose-700 font-semibold border border-rose-200 rounded-lg px-3 py-2 hover:bg-rose-50">Borrar estadísticas</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200">
+            <tr><th class="py-2 pr-3">Fecha</th><th class="py-2 pr-3">Alcance</th><th class="py-2 pr-3">Modo</th><th class="py-2 pr-3">Aciertos</th><th class="py-2 pr-3">Puntos</th><th class="py-2 pr-3">Tiempo</th><th class="py-2">Resultado</th></tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="border-t border-slate-200 bg-white mt-12">
+  <div class="max-w-7xl mx-auto px-4 py-6 text-center text-xs text-slate-400">Simulador no oficial · LPI DevOps Tools Engineer 701-200</div>
+</footer>
+
+<script>
+const STATS_KEY = "devops701_stats_v1";
+const WRONG_KEY = "devops701_wrong_v1";
+const SECTIONS = {
+  "701.1":"Desarrollo de software moderno","701.2":"Componentes y plataformas estándar","701.3":"Gestión de código fuente","701.4":"Integración y entrega continuas","701.5":"Composición, licencias y código abierto",
+  "702.1":"Gestión de contenedores","702.2":"Orquestación de contenedores","702.3":"Creación de imágenes de contenedores",
+  "703.1":"Arquitectura y uso de Kubernetes","703.2":"Operaciones básicas de Kubernetes","703.3":"Gestión de paquetes de Kubernetes",
+  "704.1":"Seguridad nativa de la nube","704.2":"Monitoreo con Prometheus","704.3":"Gestión y análisis de registros","704.4":"Seguimiento (tracing)"
+};
+const EXAM_LABEL = { all:"701-200 completo", "701":"Tema 701", "702":"Tema 702", "703":"Tema 703", "704":"Tema 704" };
+const MODE_LABEL = { test:"Examen", reduced:"Reducido", practice:"Práctica", custom:"Personalizado", retry:"Repaso" };
+
+function load(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+}
+function fmtDate(iso) {
+  try { return new Date(iso).toLocaleString("es-ES", { dateStyle:"short", timeStyle:"short" }); } catch (e) { return iso || "—"; }
+}
+function fmtTime(sec) {
+  if (!sec && sec !== 0) return "—";
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  return m > 0 ? m + "m " + s + "s" : s + "s";
+}
+
+function render() {
+  const stats = load(STATS_KEY, null);
+  const wrong = load(WRONG_KEY, {});
+  const wrongTotal = Object.keys(wrong).length;
+  document.getElementById("wrongTotal").textContent = wrongTotal;
+
+  if (!stats || !stats.testsCompleted) {
+    document.getElementById("emptyState").classList.remove("hidden");
+    document.getElementById("statsContent").classList.add("hidden");
+    return;
+  }
+  document.getElementById("emptyState").classList.add("hidden");
+  document.getElementById("statsContent").classList.remove("hidden");
+
+  document.getElementById("bestScore").textContent = stats.bestScore + "%";
+  document.getElementById("testsCompleted").textContent = stats.testsCompleted;
+  document.getElementById("avgScore").textContent = stats.totalQuestions ? Math.round((stats.totalCorrect / stats.totalQuestions) * 100) + "%" : "0%";
+  document.getElementById("streak").textContent = stats.streak || 0;
+
+  const box = document.getElementById("sectionStats");
+  box.innerHTML = "";
+  const entries = Object.entries(stats.sectionPerformance || {}).sort((a,b) => a[0].localeCompare(b[0], "es", { numeric:true }));
+  if (!entries.length) box.innerHTML = '<p class="text-sm text-slate-500">Sin datos por sección.</p>';
+  entries.forEach(([topic, d]) => {
+    const pct = d.total ? Math.round((d.correct / d.total) * 100) : 0;
+    const color = pct >= 70 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-500" : "bg-rose-500";
+    const row = document.createElement("div");
+    row.innerHTML = '<div class="flex justify-between text-xs mb-1"><span class="font-semibold text-slate-700">' + topic + ' · ' + (SECTIONS[topic] || "") + '</span><span class="text-slate-500">' + d.correct + '/' + d.total + ' · ' + pct + '%</span></div>' +
+      '<div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div class="bar h-2 ' + color + ' rounded-full" style="width:' + pct + '%"></div></div>';
+    box.appendChild(row);
+  });
+
+  const body = document.getElementById("historyBody");
+  body.innerHTML = "";
+  (stats.history || []).forEach((h) => {
+    const ok = h.score >= 70;
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td class="py-2 pr-3 whitespace-nowrap text-slate-600">' + fmtDate(h.date) + '</td>' +
+      '<td class="py-2 pr-3">' + (EXAM_LABEL[h.exam] || h.exam) + '</td>' +
+      '<td class="py-2 pr-3">' + (MODE_LABEL[h.mode] || h.mode) + '</td>' +
+      '<td class="py-2 pr-3">' + h.correct + '/' + h.total + '</td>' +
+      '<td class="py-2 pr-3 font-bold ' + (ok ? 'text-emerald-700' : 'text-rose-700') + '">' + h.score + '%</td>' +
+      '<td class="py-2 pr-3 text-slate-500">' + fmtTime(h.seconds) + '</td>' +
+      '<td class="py-2"><span class="text-xs font-bold px-2 py-1 rounded ' + (ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700') + '">' + (ok ? 'APTO' : 'NO APTO') + '</span></td>';
+    body.appendChild(tr);
+  });
+  if (!(stats.history || []).length) body.innerHTML = '<tr><td colspan="7" class="py-4 text-slate-500">Sin tests registrados.</td></tr>';
+}
+
+document.getElementById("clearStats").addEventListener("click", () => {
+  if (confirm("¿Borrar todo el histórico y las estadísticas? Esta acción no se puede deshacer.")) {
+    localStorage.removeItem(STATS_KEY);
+    render();
+  }
+});
+document.getElementById("clearWrong").addEventListener("click", () => {
+  if (confirm("¿Vaciar la lista de preguntas falladas?")) {
+    localStorage.removeItem(WRONG_KEY);
+    render();
+  }
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constructor de LogQL — LPI DevOps 701-200</title>
+<style>
+:root{--gold:#FFC10E;--dark:#1d2023;--panel:#26292d;--panel2:#2f3338;--blue:#0089CA;--red:#BB2026;--ok:#3fbf7f;--amber:#e0a44a;--text:#eceae4;--muted:#9aa0a6;--line:#3a3e43}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--text);min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -10%,#262a2e 0%,var(--dark) 60%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{background:var(--gold);color:#1d2023;font-weight:800;padding:4px 12px;border-radius:999px;font-size:.85rem}
+h1{font-size:1.25rem}h1 small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:2px}
+main{position:relative;z-index:1;flex:1;padding:20px 26px 30px;max-width:1300px;margin:0 auto;width:100%}
+.teoria{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:11px 16px;font-size:.9rem;color:var(--muted);margin-bottom:14px;line-height:1.5}.teoria b{color:var(--text)}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:.74rem;font-weight:600;transition:.18s}.btn:hover{border-color:var(--gold);transform:translateY(-1px)}.btn.gold{background:var(--gold);color:#1d2023;border-color:var(--gold)}.btn.red{background:#3d1719;color:#f3c7c9;border-color:#8a2a2f}
+select,input[type=text]{background:#15181b;border:1px solid var(--line);border-radius:7px;color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:.7rem;padding:5px 6px;max-width:170px}
+label{font-size:.64rem;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:var(--gold);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.panel h3 .tag{font-size:.56rem;background:#20242a;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--muted);letter-spacing:0;text-transform:none}
+.query{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;line-height:1.5;color:#bfe6f7;background:#15181b;border:1px solid #2f5364;border-radius:9px;padding:11px;white-space:pre-wrap;word-break:break-word;min-height:58px}
+.logs{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto;margin-top:8px}
+.logs li{font-family:ui-monospace,Consolas,monospace;font-size:.68rem;color:#c9ccd1;background:#15181b;border:1px solid var(--line);border-radius:6px;padding:5px 7px;line-height:1.4;word-break:break-word}
+.logs li .err{color:#f3a3a7}.logs li .ok{color:#9be3bd}
+.cont{font-size:.72rem;color:var(--muted);margin-top:8px}
+.retos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.reto{display:flex;gap:8px;align-items:flex-start;font-size:.73rem;color:var(--muted);line-height:1.4}
+.reto .box{width:17px;height:17px;border-radius:5px;border:1px solid #4a4f55;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:.64rem}
+.reto.ok{color:var(--text)}.reto.ok .box{background:#143d2b;border-color:#2c7a55;color:var(--ok)}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.75rem;padding:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="chip">704.3</span><h1>Constructor de LogQL <small>stream · filtro de línea · parser · métrica</small></h1></header>
+<main>
+  <p class="teoria">
+    Loki indexa <b>etiquetas</b>, no el texto. La consulta empieza por un <b>stream</b>
+    (<code>{container="nginx"}</code>), filtra líneas, parsea campos y, si quieres, se convierte en
+    métrica con <code>count_over_time</code>.
+  </p>
+
+  <div class="barra">
+    <label>Stream<select id="stream"><option>{container="nginx"}</option><option>{container="logger"}</option><option>{container=~"nginx|logger"}</option></select></label>
+    <label>Filtro de línea<input type="text" id="filter" value="404" placeholder="texto o vacío"></label>
+    <label>Parser<select id="parser"><option value="">ninguno</option><option value="logfmt">logfmt</option><option value="json">json</option></select></label>
+    <label>Campo<input type="text" id="field" value="level=ERROR" placeholder="level=ERROR"></label>
+    <label>Métrica<select id="metric"><option value="">ninguna</option><option value="count">count_over_time</option><option value="rate">rate</option></select></label>
+    <label>Rango<select id="range"><option>1m</option><option>5m</option></select></label>
+    <button class="btn gold" id="reset">Reiniciar</button>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h3>Consulta <span class="tag">LogQL</span></h3>
+      <div class="query" id="query"></div>
+      <div class="cont" id="cont"></div>
+      <h3 style="margin-top:10px">Líneas devueltas</h3>
+      <ul class="logs" id="logs"></ul>
+    </section>
+    <section class="panel">
+      <h3>Retos</h3>
+      <div class="retos" id="retos"></div>
+      <h3 style="margin-top:12px">Pistas</h3>
+      <ul style="font-size:.72rem;color:var(--muted);line-height:1.6;padding-left:17px">
+        <li>`{container="nginx"} |= "404"` filtra por texto.</li>
+        <li>`| logfmt | level="ERROR"` parsea clave=valor y filtra por campo.</li>
+        <li>`count_over_time(...[1m])` convierte logs filtrados en una serie temporal.</li>
+        <li>No etiquetes por `request_id`: cada valor crea un stream.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<footer>Artefacto didáctico de aula — apoyo al instructor · no oficial LPI · examen 701-200</footer>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const LOGS=[
+  {c:'nginx',t:'10.0.0.1 - - "GET / HTTP/1.1" 200'},
+  {c:'nginx',t:'10.0.0.2 - - "GET /no-existe HTTP/1.1" 404'},
+  {c:'nginx',t:'10.0.0.3 - - "POST /api HTTP/1.1" 500'},
+  {c:'logger',t:'level=INFO msg=pedido-ok'},
+  {c:'logger',t:'level=ERROR msg=bd-fallo'},
+  {c:'logger',t:'level=ERROR msg=timeout db=postgres'},
+  {c:'logger',t:'level=WARN msg=reintento'}
+];
+let S={flags:{find404:false,error:false,count:false}};
+function build(){
+  const stream=$('#stream').value, filtro=$('#filter').value.trim(), parser=$('#parser').value,
+        campo=$('#field').value.trim(), met=$('#metric').value, rango=$('#range').value;
+  let q=stream;
+  if(filtro) q+=` |= "${filtro}"`;
+  if(parser) q+=` | ${parser}`;
+  if(campo&&parser){ const [k,v]=campo.split('='); q+=` | ${k}="${v||''}"`; }
+  if(met) q=`${met==='count'?'count_over_time':met}(${q}[${rango}])`;
+  $('#query').textContent=q;
+
+  let rows=LOGS.filter(l=>stream.includes('nginx')?l.c==='nginx':stream.includes('logger')?l.c==='logger':true);
+  if(filtro) rows=rows.filter(l=>l.t.includes(filtro));
+  if(parser==='logfmt'&&campo){ const [k,v]=campo.split('='); rows=rows.filter(l=>new RegExp(`${k}=${v||''}`).test(l.t)); }
+  if(parser==='json'&&campo){ rows=[]; }
+  $('#logs').innerHTML=rows.length?rows.map(l=>`<li><span class="${l.t.includes('ERROR')||l.t.includes('500')?'err':l.t.includes('200')?'ok':''}">${l.t}</span></li>`).join(''):'<li>(sin líneas)</li>';
+  $('#cont').textContent=met?`${rows.length} líneas en el rango ${rango} → serie temporal`:`${rows.length} líneas devueltas`;
+  if(filtro==='404'&&rows.length) S.flags.find404=true;
+  if(parser==='logfmt'&&campo.includes('ERROR')&&rows.length) S.flags.error=true;
+  if(met==='count'&&rows.length) S.flags.count=true;
+  renderRetos();
+}
+function renderRetos(){
+  const r=[['Encuentra las líneas 404 de nginx.',S.flags.find404],['Filtra los ERROR del logger con `logfmt`.',S.flags.error],['Convierte el resultado en `count_over_time`.',S.flags.count]];
+  $('#retos').innerHTML=r.map(([t,ok])=>`<div class="reto ${ok?'ok':''}"><span class="box">${ok?'✓':''}</span><span>${t}</span></div>`).join('');
+}
+['stream','filter','parser','field','metric','range'].forEach(id=>$('#'+id).addEventListener('input',build));
+['stream','parser','metric','range'].forEach(id=>$('#'+id).addEventListener('change',build));
+$('#reset').addEventListener('click',()=>{
+  $('#stream').value='{container="nginx"}';$('#filter').value='404';$('#parser').value='';$('#field').value='level=ERROR';$('#metric').value='';$('#range').value='1m';
+  S={flags:{find404:false,error:false,count:false}};build();
+});
+build();
+</script>
+</body>
+</html>
