@@ -56,10 +56,16 @@ if (-not $VBoxManage) { $VBoxManage = "C:\Program Files\Oracle\VirtualBox\VBoxMa
 if (-not (Test-Path $VBoxManage)) { throw "No encuentro VBoxManage.exe; ¿está instalado VirtualBox 7.x?" }
 
 # VirtualBox cambió algunos nombres de opción entre 7.0 y 7.2: detectamos los disponibles.
-$ModifyHelp = (& $VBoxManage modifyvm --help 2>&1) -join "`n"
+function Get-VBoxHelp {
+    param([string[]]$Arguments)
+    $ErrorActionPreference = 'Continue'
+    (& $VBoxManage @Arguments 2>&1) -join "`n"
+}
+
+$ModifyHelp = Get-VBoxHelp @('modifyvm', '--help')
 $DragFlag = if ($ModifyHelp -match '--drag-and-drop') { '--drag-and-drop' } else { '--draganddrop' }
 $HostOnlyFlag = if ($ModifyHelp -match '--host-only-adapterN') { '--host-only-adapter2' } else { '--hostonlyadapter2' }
-$UnattHelp = (& $VBoxManage unattended install --help 2>&1) -join "`n"
+$UnattHelp = Get-VBoxHelp @('unattended', 'install', '--help')
 $PassFlag = if ($UnattHelp -match '--user-password') { '--user-password' } else { '--password' }
 
 $Preseed = Join-Path $PSScriptRoot "preseed\debian_preseed_es.cfg"
