@@ -25,6 +25,13 @@ y el que da vocabulario a los tres siguientes.
 - [Tema 701 — Ingeniería de software (PDF)](Tema_701_Ingenieria_de_software.pdf)
 - [Tema 701 — Ingeniería de software (Markdown)](MD/Tema_701.md)
 
+## Proyecto de visión (701)
+
+- [Cesta Local — paquete autónomo (tar.gz)](proyecto.tar.gz)
+
+  Incluye la app interactiva y los 12 PDF del proyecto. Extraer el contenido y abrir
+  `proyecto-cesta-local/index.html`; no requiere instalación ni conexión.
+
 ## Licencia
 
 Este material se distribuye bajo la [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html).
